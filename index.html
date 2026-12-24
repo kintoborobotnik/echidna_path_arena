@@ -1,0 +1,3377 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Echidna Path: Tactical Arena (RTWP)</title>
+  <style>
+    :root {
+      --bg: #0c0e13;
+      --panel: #141821;
+      --panel-2: #1c222f;
+      --border: #2c3547;
+      --text: #f3f4f6;
+      --muted: #94a3b8;
+      --gold: #facc15;
+      --gold-dim: #a16207;
+      --ally: #38bdf8;
+      --enemy: #ef4444;
+      --heal: #22c55e;
+      --mind: #a855f7;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #171c28 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px;
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 12px;
+      font-weight: 600;
+      font-size: 13px;
+      transition: border-color 0.15s, background 0.15s, transform 0.08s;
+    }
+    button:hover:not(:disabled) { border-color: var(--gold); background: #262e40; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.primary {
+      background: linear-gradient(180deg, #eab308, #ca8a04);
+      color: #09090b;
+      border-color: #fde047;
+      font-weight: 800;
+    }
+    button.primary:hover:not(:disabled) { background: linear-gradient(180deg, #facc15, #eab308); }
+    button.active-toggle {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.16);
+      color: var(--gold);
+    }
+
+    /* ЭКРАН ПОДГОТОВКИ (ВЫБОР ПАТИ) */
+    #setup-screen {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .setup-header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .setup-title h1 {
+      margin: 0;
+      font-size: 22px;
+      color: var(--gold);
+      letter-spacing: 0.4px;
+    }
+    .setup-title p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .setup-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 10px;
+    }
+    .hero-pick-card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+      position: relative;
+    }
+    .hero-pick-card:hover { border-color: #64748b; transform: translateY(-1px); }
+    .hero-pick-card.picked {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.10), var(--panel));
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.16);
+    }
+    .hero-pick-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hero-pick-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .hero-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      border: 2px solid rgba(255,255,255,0.2);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .hero-avatar.flipped-enemy {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
+      filter: hue-rotate(155deg) saturate(1.6);
+    }
+    .unit-icon {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+    .role-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .hero-pick-stats {
+      font-size: 12px;
+      color: #cbd5e1;
+      display: flex;
+      gap: 10px;
+    }
+    .hero-pick-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .hero-pick-skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .mini-skill-tag {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #0f131c;
+      border: 1px solid #2b3446;
+      color: #e2e8f0;
+    }
+    .mini-skill-tag.locked {
+      border-style: dashed;
+      color: var(--gold);
+      opacity: 0.85;
+    }
+    .pick-order-badge {
+      position: absolute;
+      top: -9px;
+      right: 10px;
+      background: var(--gold);
+      color: #09090b;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .setup-footer {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .combo-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .combo-chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+    .combo-chip strong { color: var(--gold); }
+
+    /* ЭКРАН АРЕНЫ */
+    #battle-screen {
+      width: 100%;
+      max-width: 1320px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .top-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .top-bar-left, .top-bar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pause-btn {
+      min-width: 168px;
+      font-weight: 800;
+    }
+    .pause-btn.is-paused {
+      background: #1e3a8a;
+      border-color: #60a5fa;
+      color: #eff6ff;
+      box-shadow: 0 0 12px rgba(96, 165, 250, 0.35);
+    }
+
+    .arena-layout {
+      display: grid;
+      grid-template-columns: 205px 1fr 225px;
+      gap: 10px;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .arena-layout { grid-template-columns: 185px 1fr; }
+      .right-sidebar { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    }
+    @media (max-width: 780px) {
+      .arena-layout { grid-template-columns: 1fr; }
+      .party-sidebar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    }
+
+    .party-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .party-card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.12s, background 0.12s;
+      position: relative;
+    }
+    .party-card:hover { border-color: #64748b; }
+    .party-card.selected {
+      border-color: var(--gold);
+      background: linear-gradient(90deg, rgba(250,204,21,0.12), var(--panel));
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.2);
+    }
+    .party-card.dead { opacity: 0.38; filter: grayscale(0.9); }
+    .party-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .party-card-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .key-hint {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #0b0e14;
+      border: 1px solid #334155;
+      color: var(--gold);
+    }
+    .bar-wrap {
+      height: 8px;
+      background: #0b0e14;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid #263042;
+    }
+    .bar-hp { height: 100%; background: #22c55e; transition: width 0.1s; }
+    .bar-hp.mid { background: #eab308; }
+    .bar-hp.low { background: #ef4444; }
+    .bar-shield {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      background: rgba(253, 224, 71, 0.72);
+    }
+    .party-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .mini-statuses {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      min-height: 14px;
+    }
+    .st-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #09090b;
+    }
+
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .canvas-shell {
+      position: relative;
+      width: 100%;
+      background: #0b0d12;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .canvas-shell.paused-glow {
+      border-color: #60a5fa;
+      box-shadow: 0 0 24px rgba(59, 130, 246, 0.35);
+    }
+    #arena-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 920 / 560;
+      cursor: crosshair;
+    }
+    .pause-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #60a5fa;
+      color: #e0f2fe;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .skill-dock {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .skill-dock-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .skill-dock-hero {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .skill-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .skill-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    .skill-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 8px 10px;
+      background: var(--panel-2);
+      border: 2px solid #334155;
+      border-radius: 10px;
+      text-align: left;
+      overflow: hidden;
+      min-height: 70px;
+    }
+    .skill-btn.armed {
+      border-color: var(--gold);
+      background: #2b2410;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+    }
+    .skill-btn.locked-skill {
+      border-style: dashed;
+      border-color: #524621;
+      opacity: 0.72;
+    }
+    .skill-btn.potion-btn {
+      border-color: #166534;
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.12), var(--panel-2));
+    }
+    .skill-btn.block-btn {
+      border-color: #94a3b8;
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.12), var(--panel-2));
+    }
+    .skill-btn-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .skill-btn-name { font-size: 13px; font-weight: 800; color: var(--text); }
+    .skill-btn-desc { font-size: 11px; color: var(--muted); line-height: 1.25; }
+    .skill-cd-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 11, 16, 0.74);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+      color: #f8fafc;
+      pointer-events: none;
+    }
+    .skill-charges {
+      position: absolute;
+      bottom: 5px;
+      right: 7px;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .right-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .side-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .side-card h3 {
+      margin: 0 0 7px;
+      font-size: 13px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .combo-guide {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      line-height: 1.3;
+    }
+    .combo-guide-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 7px;
+    }
+    .combo-guide-item b { color: var(--gold); }
+    #battle-log {
+      max-height: 225px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .log-combo { color: var(--gold); font-weight: 700; }
+    .log-kill { color: #fca5a5; font-weight: 700; }
+    .log-heal { color: #86efac; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.76);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 760px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--gold-dim);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .shop-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .shop-item-title { font-size: 13px; font-weight: 800; }
+    .shop-item-desc { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+
+    .shop-confirm-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .qty-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .qty-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .char-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+    .char-pick-btn {
+      padding: 7px 12px;
+      font-size: 13px;
+      border: 2px solid var(--border);
+      background: var(--panel);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .char-pick-btn.active {
+      border-color: var(--gold);
+      background: #2d250f;
+      color: var(--gold);
+    }
+    .confirm-question {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .confirm-notice {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--enemy);
+      color: #fecaca;
+      font-size: 13px;
+      text-align: center;
+    }
+    .confirm-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .result-modal {
+      max-width: 440px;
+      text-align: center;
+    }
+    .result-modal h2 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      color: var(--gold);
+    }
+    .result-stats {
+      margin: 12px 0 16px;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ЭКРАН СБОРКИ ПАТИ -->
+  <section id="setup-screen">
+    <div class="setup-header">
+      <div class="setup-title">
+        <h1>⚔️ Echidna Path: Tactical Arena</h1>
+        <p>Боёвка в реальном времени с <strong>Тактической паузой (Пробел)</strong>, <strong>WASD</strong>, дефолтными атаками на <strong>ЛКМ</strong> и <strong>Блоком на ПКМ</strong>.</p>
+      </div>
+      <div class="setup-controls">
+        <span id="picked-count-pill" class="pill">Отряд: 4 / 4</span>
+        <span id="setup-rings-pill" class="pill">🪙 300 колец</span>
+        <button id="preset-balanced-btn">⚖️ Сбалансированный</button>
+        <button id="preset-combo-btn">💥 Комбо 🔥+🧪</button>
+        <button id="preset-control-btn">🎯 Контроль+Снайпер</button>
+        <button id="setup-shop-btn">🏪 Лавка Мушкенну</button>
+        <button id="pvp-friends-btn" type="button">👥 Играть с друзьями</button>
+        <button id="start-battle-btn" class="primary">⚔️ В БОЙ!</button>
+      </div>
+    </div>
+
+    <div id="roster-grid" class="roster-grid"></div>
+
+    <div class="setup-footer">
+      <div class="combo-strip">
+        <div class="combo-chip"><strong>💥 🧪 + 🔥</strong> = Взрыв по площади</div>
+        <div class="combo-chip"><strong>💔 ❄️ + Ближний удар</strong> = Раскол + 😵</div>
+        <div class="combo-chip"><strong>➳ 🕸️/🌀 + Стрела/Болт</strong> = Снайперский крит</div>
+        <div class="combo-chip"><strong>⚡ Ток + Молния/💨</strong> = Цепной разряд</div>
+        <div class="combo-chip"><strong>🛡️ ПКМ (Блок)</strong> = Парируй по белому кругу!</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label style="font-size:12px; color:var(--muted);">Враги:</label>
+        <select id="enemy-mode-select" style="background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:12px;">
+          <option value="balanced">Сильный ИИ-отряд (из оставшихся)</option>
+          <option value="random">Случайные 4 героя (из оставшихся)</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН БОЯ -->
+  <section id="battle-screen" class="hidden">
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <button id="pause-btn" class="pause-btn is-paused">▶ Снять паузу (Пробел)</button>
+        <button id="speed-btn">⏱ Скорость: 1×</button>
+        <button id="ally-ai-btn" class="active-toggle">🤖 Авто-бой пати: ВКЛ</button>
+        <button id="sound-btn">🔊 Звук</button>
+      </div>
+      <div class="top-bar-right">
+        <span id="battle-rings-pill" class="pill">🪙 Кольца: 0</span>
+        <span id="battle-score-pill" class="pill">⚔️ Выжило: 4 vs 4</span>
+        <button id="battle-shop-btn">🏪 Лавка</button>
+        <button id="back-setup-btn">↩ Сменить отряд</button>
+      </div>
+    </div>
+
+    <div class="arena-layout">
+      <aside id="party-sidebar" class="party-sidebar"></aside>
+
+      <main class="center-col">
+        <div id="canvas-shell" class="canvas-shell paused-glow">
+          <canvas id="arena-canvas" width="920" height="560"></canvas>
+          <div id="pause-banner" class="pause-banner">⏸ ТАКТИЧЕСКАЯ ПАУЗА — выберите героя (F1–F4), задайте приказы и нажмите ПРОБЕЛ</div>
+        </div>
+
+        <div class="skill-dock">
+          <div class="skill-dock-head">
+            <span id="skill-dock-hero" class="skill-dock-hero">Выберите героя</span>
+            <span><b>WASD</b> — идти • <b>ЛКМ</b> — атака/телекинез • <b>ПКМ</b> — блок • <b>1–=</b> — кнопки дока • <b>F1–F4</b> — герой • <b>Пробел</b> — пауза</span>
+          </div>
+          <div id="skill-row" class="skill-row"></div>
+        </div>
+      </main>
+
+      <aside class="right-sidebar">
+        <div class="side-card">
+          <h3>⚡ Комбо и Блок</h3>
+          <div class="combo-guide">
+            <div class="combo-guide-item"><b>🛡️ Блок (ПКМ):</b> Жми по белому кругу (при ❗ врага или близком снаряде). 3-й удар в удержании пробивает блок!</div>
+            <div class="combo-guide-item"><b>💥 Токсичный взрыв:</b> 🔥 по цели с 🧪 → AoE урона</div>
+            <div class="combo-guide-item"><b>💔 Раскол:</b> Ближний скилл по цели в ❄️ → +30 урона и 😵</div>
+            <div class="combo-guide-item"><b>➳ Казнь:</b> Выстрел Манко/Инти по 🌀 → Крит ×1.6</div>
+            <div class="combo-guide-item"><b>⚡ Перегрузка:</b> Молния или 💨 по Току → цепь на 2 врагов</div>
+          </div>
+        </div>
+
+        <div class="side-card">
+          <h3>📜 Журнал боя</h3>
+          <div id="battle-log"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ЛАВКА МУШКЕННУ -->
+  <div id="shop-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 style="margin:0; font-size:18px; color:var(--gold);">🏪 Лавка Мушкенну</h2>
+          <div style="font-size:12px; color:var(--muted);">Открывайте скиллы и покупайте универсальные зелья здоровья (+380 HP)!</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="shop-rings-label" class="pill">🪙 0</span>
+          <button id="close-shop-btn">✕ Закрыть</button>
+        </div>
+      </div>
+
+      <div id="shop-grid" class="shop-grid"></div>
+      <div id="shop-confirm-panel" class="hidden"></div>
+    </div>
+  </div>
+
+  <!-- ИТОГ БОЯ -->
+  <div id="result-modal" class="modal-backdrop">
+    <div class="modal result-modal">
+      <h2 id="result-title">Победа!</h2>
+      <div id="result-subtitle" style="font-size:14px; color:var(--muted);"></div>
+      <div id="result-stats" class="result-stats"></div>
+      <div style="display:flex; justify-content:center; gap:10px;">
+        <button id="rematch-btn" class="primary">⚔️ Реванш</button>
+        <button id="result-setup-btn">↩ Изменить отряд</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. КОНФИГУРАЦИЯ PVP / ПОДКЛЮЧЕНИЯ К СЕРВЕРУ
+    // =========================================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    window.PVP_CONFIG = {
+      wsUrl: urlParams.get("ws") || "ws://localhost:8080",
+      active: false,
+      role: null, // "host" | "guest"
+      myName: "",
+      opponentName: "",
+      seed: null
+    };
+    window.onLocalPvPCmd = null;
+    window.onPvPMatchEnd = null;
+
+    function emitPvPCmd(cmd) {
+      if (!battle || battle.over || !window.PVP_CONFIG.active) return;
+      if (typeof window.onLocalPvPCmd === "function") {
+        window.onLocalPvPCmd(cmd);
+      }
+    }
+
+    // =========================================================================
+    // 1. ДАННЫЕ ПЕРСОНАЖЕЙ И СПОСОБНОСТЕЙ (все 9 героев Echidna Path)
+    // =========================================================================
+    const W = 920, H = 560;
+    const HERO_RADIUS = 19;
+    const BLOCK_RADIUS = HERO_RADIUS * 2;
+    const MELEE_WINDUP = 0.5;
+    const BLOCK_BREAK_CD = 3.5;
+    const POTION_HEAL = 380;
+    const ALTAR = { x: W / 2, y: H / 2, radius: 38, cooldown: 12 };
+    const PILLARS = [
+      { x: 285, y: 170, r: 30 },
+      { x: 285, y: 390, r: 30 },
+      { x: 635, y: 170, r: 30 },
+      { x: 635, y: 390, r: 30 }
+    ];
+
+    const HOTBAR_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
+
+    const STATUS_META = {
+      burn:        { label: "Горит",     color: "#f97316", icon: "🔥" },
+      poison:      { label: "Яд",        color: "#84cc16", icon: "🧪" },
+      freeze:      { label: "Лёд",       color: "#38bdf8", icon: "❄️" },
+      shock:       { label: "Ток",       color: "#eab308", icon: "⚡" },
+      immobilize:  { label: "Паралич",   color: "#94a3b8", icon: "🌀" },
+      stun:        { label: "Стан",      color: "#f43f5e", icon: "😵" },
+      taunt:       { label: "Провок.",   color: "#fb7185", icon: "💢" },
+      invisible:   { label: "Инвиз",     color: "#cbd5e1", icon: "👻" },
+      reflect:     { label: "Отражение", color: "#facc15", icon: "🔨" },
+      mindControl: { label: "Зачарован", color: "#a855f7", icon: "👁️" },
+      madness:     { label: "Безумие",   color: "#ec4899", icon: "😱" },
+      smokeBlind:  { label: "Дым",       color: "#64748b", icon: "💣" },
+      fear:        { label: "Страх",     color: "#e2e8f0", icon: "👻" },
+      telekinesis: { label: "Телекинез", color: "#38bdf8", icon: "✨" },
+      berserkRage: { label: "Ярость",    color: "#ef4444", icon: "🤬" }
+    };
+
+    const ROSTER = {
+      tulum: {
+        id: "tulum", name: "Тулум", icon: "🔨", role: "Танк / Молотобоец", color: "#60a5fa",
+        maxHp: 1450, armor: 0.25, speed: 98, range: 46, atkDmg: 13, atkCd: 1.15, isMelee: true, canBlock: true,
+        passive: "Снижает входящий урон на 25%. Удары молотом раскалывают Лёд. Есть Блок (ПКМ).",
+        abilities: [
+          { id: "tulum_hammer", key: "ЛКМ", name: "Удар молотом", cd: 0, isDefaultAttack: true, type: "cone", range: 80, angle: 1.25, dmg: 22, meleeHit: true, fxIcon: "🔨", unlocked: true,
+            desc: "Атака по умолчанию (без КД). Раскалывает ❄️ (+30 урона + 😵)." },
+          { id: "tulum_spin", key: "X", name: "Волчок", cd: 3.5, type: "selfAoE", radius: 112, shield: 25, dmg: 24, push: 130, meleeHit: true, fxIcon: "🔨", unlocked: true,
+            desc: "Раскручивает молот вокруг себя, ранит и разбрасывает врагов!" },
+          { id: "tulum_leap", key: "C", name: "Прыжок на молоте", cd: 3.25, type: "leap", range: 235, radius: 68, dmg: 22, effect: "stun", dur: 1.5, fxIcon: "🔨", price: 100,
+            desc: "Прыгает как с шестом к врагу, сбивает каст и оглушает (😵)." },
+          { id: "tulum_reflect", key: "V", name: "Бадминтон с молотом", cd: 4.5, type: "selfBuff", effect: "reflect", dur: 3.5, fxIcon: "🔨", price: 150,
+            desc: "На 3.5с отражает вражеские снаряды обратно в стрелков!" },
+          { id: "tulum_greet", key: "B", name: "Передавай привет", cd: 5.5, type: "throwEnemy", range: 140, fxIcon: "☄️", price: 200,
+            desc: "☄️ Хватает врага и кидает в ближайшего другого врага (урон обоим)." }
+        ]
+      },
+      mayta: {
+        id: "mayta", name: "Майта", icon: "🪓", role: "Берсерк", color: "#f87171",
+        maxHp: 1350, armor: 0.18, speed: 108, range: 44, atkDmg: 15, atkCd: 1.05, isMelee: true, canBlock: true,
+        passive: "Ярость: за каждый потерянный % HP до +60% урона! Есть Блок (ПКМ).",
+        abilities: [
+          { id: "mayta_cleave", key: "ЛКМ", name: "Удар берсерка", cd: 0, isDefaultAttack: true, type: "targetEnemy", range: 64, dmg: 30, meleeHit: true, unlocked: true,
+            desc: "Атака по умолчанию (без КД). Раскалывает ❄️ (+30 урона + 😵)." },
+          { id: "mayta_whirl", key: "X", name: "Кровавый вихрь", cd: 3.0, type: "selfAoE", radius: 92, dmg: 26, selfHpCost: 12, meleeHit: true, unlocked: true,
+            desc: "Тратит 12 HP ради мощного кругового удара вокруг себя." },
+          { id: "mayta_leap", key: "C", name: "Прыжок ярости", cd: 3.5, type: "leap", range: 210, radius: 75, dmg: 22, effect: "immobilize", dur: 2.0, fxIcon: "🌀", price: 100,
+            desc: "Прыжок в точку: урон по кругу и паралич (🌀) на 2с." },
+          { id: "mayta_frenzy", key: "V", name: "Неистовство", cd: 5.0, type: "selfBuff", selfHpCost: 15, shield: 40, speedBoost: 4.5, fxIcon: "🛡️", price: 150,
+            desc: "Тратит 15 HP, получает Щит (🛡️ 40) и мощный разгон скорости." },
+          { id: "mayta_rage", key: "B", name: "Ярость берсерка", cd: 12.0, type: "selfBuff", effect: "berserkRage", dur: 10.0, fxIcon: "🤬", price: 200,
+            desc: "🤬 10с: касания бьют всех (френдли-фаер), HP медленно тает." }
+        ]
+      },
+      manko: {
+        id: "manko", name: "Манко", icon: "🎯", role: "Арбалетчик", color: "#fb923c",
+        maxHp: 980, armor: 0.14, speed: 88, range: 270, atkDmg: 14, atkCd: 1.45, canBlock: true,
+        projSpeed: 460, projColor: "#fde047", projEmoji: "➳", projAngleOffset: 0,
+        passive: "Тяжёлые болты критуют ×1.6 по Обездвиженным (🌀). Есть Блок (ПКМ).",
+        abilities: [
+          { id: "manko_bolt", key: "ЛКМ", name: "Пробивной болт", cd: 0, isDefaultAttack: true, type: "line", range: 330, dmg: 26, sniperShot: true, pierceArmor: true, projSpeed: 540, projColor: "#facc15", projEmoji: "➳", projAngleOffset: 0, unlocked: true,
+            desc: "Атака по умолчанию (без КД). Игнорирует броню. КРИТ ×1.6 по 🌀!" },
+          { id: "manko_fire", key: "X", name: "Огненный болт", cd: 2.5, type: "line", range: 310, dmg: 20, sniperShot: true, effect: "burn", dur: 4.5, projSpeed: 500, projColor: "#f97316", projEmoji: "➳", projAngleOffset: 0, trailEmoji: "🔥", unlocked: true,
+            desc: "Поджигает цель (🔥). Взрывает врага под 🧪!" },
+          { id: "manko_poison", key: "C", name: "Ядовитый болт", cd: 2.5, type: "line", range: 310, dmg: 18, sniperShot: true, effect: "poison", dur: 5.5, projSpeed: 500, projColor: "#84cc16", projEmoji: "➳", projAngleOffset: 0, trailEmoji: "🧪", price: 100,
+            desc: "Травит цель (🧪) — подготовка под Токсичный взрыв." },
+          { id: "manko_para", key: "V", name: "Парализ. болт", cd: 3.25, type: "line", range: 310, dmg: 16, effect: "immobilize", dur: 3.0, projSpeed: 520, projColor: "#94a3b8", projEmoji: "➳", projAngleOffset: 0, trailEmoji: "🌀", price: 100,
+            desc: "Парализует врага (🌀) на 3с — идеальный сетап под криты." },
+          { id: "manko_hook", key: "B", name: "Крюк-кошка", cd: 4.5, type: "grappleEnemy", range: 300, dmg: 14, fxIcon: "⚓", price: 200,
+            desc: "⚓ Подтягивает выбранного противника к Манко." }
+        ]
+      },
+      inti: {
+        id: "inti", name: "Инти", icon: "🏹", role: "Лучник", color: "#34d399",
+        maxHp: 900, armor: 0.08, speed: 112, range: 295, atkDmg: 10, atkCd: 0.95, canBlock: true,
+        projSpeed: 500, projColor: "#86efac", projEmoji: "➳", projAngleOffset: 0,
+        passive: "Быстрая стрельба. КРИТ ×1.6 по Обездвиженным (🌀). Есть Блок (ПКМ).",
+        abilities: [
+          { id: "inti_shot", key: "ЛКМ", name: "Меткая стрела", cd: 0, isDefaultAttack: true, type: "line", range: 350, dmg: 21, sniperShot: true, projSpeed: 600, projColor: "#4ade80", projEmoji: "➳", projAngleOffset: 0, unlocked: true,
+            desc: "Атака по умолчанию (без КД). КРИТ ×1.6 по 🌀!" },
+          { id: "inti_volley", key: "X", name: "Ядовитый залп", cd: 2.75, type: "volley", range: 290, dmg: 14, effect: "poison", dur: 5.5, projSpeed: 480, projColor: "#84cc16", projEmoji: "➳", projAngleOffset: 0, trailEmoji: "🧪", unlocked: true,
+            desc: "Веер из 3 ядовитых стрел — травит (🧪) сразу нескольких врагов." },
+          { id: "inti_fire", key: "C", name: "Огненная стрела", cd: 2.5, type: "line", range: 340, dmg: 19, sniperShot: true, effect: "burn", dur: 4.5, projSpeed: 540, projColor: "#f97316", projEmoji: "➳", projAngleOffset: 0, trailEmoji: "🔥", price: 100,
+            desc: "Поджигает цель (🔥) и детонирует 🧪 во Взрыв!" },
+          { id: "inti_para", key: "V", name: "Стрела-капкан", cd: 3.25, type: "line", range: 320, dmg: 14, effect: "immobilize", dur: 3.2, projSpeed: 520, projColor: "#94a3b8", projEmoji: "➳", projAngleOffset: 0, trailEmoji: "🌀", price: 100,
+            desc: "Парализует цель (🌀) на 3.2с и сбивает каст." },
+          { id: "inti_hail", key: "B", name: "Град стрел", cd: 5.0, type: "arrowHail", range: 340, dmg: 10, fxIcon: "➸", price: 200,
+            desc: "➸ 12 стрел по цели; урон задевает соседей в радиусе диаметра." }
+        ]
+      },
+      uayna: {
+        id: "uayna", name: "Уайна", icon: "⛓️", role: "Ловчий / Контроль", color: "#a3e635",
+        maxHp: 1120, armor: 0.14, speed: 116, range: 64, atkDmg: 11, atkCd: 0.95, isMelee: true, canBlock: true,
+        passive: "Нунчаки (⛓️) вблизи и бола (🕸️) на дистанции. Есть Блок (ПКМ).",
+        abilities: [
+          { id: "uayna_nunchucks", key: "ЛКМ", name: "Взмах нунчаками", cd: 0, isDefaultAttack: true, type: "targetEnemy", range: 74, dmg: 20, meleeHit: true, fxIcon: "⛓️", unlocked: true,
+            desc: "Атака по умолчанию (без КД). Раскалывает ❄️ (+30 урона)!" },
+          { id: "uayna_bola", key: "X", name: "Бросок бола", cd: 2.75, type: "line", range: 270, dmg: 12, effect: "immobilize", dur: 2.8, projSpeed: 490, projColor: "#a3e635", projEmoji: "🕸️", spin: true, unlocked: true,
+            desc: "Связывает (🕸️) и парализует первого врага на 2.8с." },
+          { id: "uayna_trip", key: "C", name: "Подсечка нунчаками", cd: 2.75, type: "dash", range: 170, dmg: 15, effect: "stun", dur: 1.5, fxIcon: "⛓️", price: 100,
+            desc: "Рывок вблизи: оглушает врага (😵) и сбивает его каст." },
+          { id: "uayna_bignet", key: "V", name: "Большая сеть", cd: 3.75, type: "aoe", range: 245, radius: 95, dmg: 12, effect: "immobilize", secondEffect: "poison", dur: 4.0, fxIcon: "🕸️", price: 150,
+            desc: "Широкий бросок бола (🕸️): обездвиживает и травит группу врагов!" },
+          { id: "uayna_pingpong", key: "B", name: "Пинг-понг", cd: 6.0, type: "pingPong", range: 140, dmg: 24, dur: 5.0, fxIcon: "🏓", price: 200,
+            desc: "🏓 5с прыгает между врагами в радиусе 2 диаметров (-10% урона/удар)." }
+        ]
+      },
+      sharu: {
+        id: "sharu", name: "Шаруту", icon: "🗡️", role: "Ассасин / Вор", color: "#c084fc",
+        maxHp: 880, armor: 0.06, speed: 128, range: 165, atkDmg: 11, atkCd: 0.85, canBlock: true,
+        projSpeed: 540, projColor: "#e2e8f0", projEmoji: "🗡️", projAngleOffset: -Math.PI * 0.75,
+        passive: "Атака из Невидимости наносит КРИТ ×2.2! Есть Блок (ПКМ).",
+        abilities: [
+          { id: "sharu_dagger", key: "ЛКМ", name: "Острый кинжал", cd: 0, isDefaultAttack: true, type: "line", range: 230, dmg: 20, projSpeed: 600, projColor: "#e2e8f0", projEmoji: "🗡️", projAngleOffset: -Math.PI * 0.75, unlocked: true,
+            desc: "Атака по умолчанию (без КД). Из Инвиза — КРИТ ×2.2!" },
+          { id: "sharu_invis", key: "X", name: "Невидимость", cd: 4.0, type: "selfBuff", effect: "invisible", dur: 4.5, speedBoost: 4.5, unlocked: true,
+            desc: "Исчезает на 4.5с (+45% скорости), следующий удар ×2.2!" },
+          { id: "sharu_poison", key: "C", name: "Удар из тени", cd: 2.75, type: "blinkStrike", range: 200, dmg: 20, effect: "poison", dur: 5.5, fxIcon: "🗡️", price: 100,
+            desc: "Прыжок за спину врагу + 🧪 (работает с Инвизом!)." },
+          { id: "sharu_steal", key: "V", name: "Воровство", cd: 4.25, type: "targetEnemy", range: 130, dmg: 14, steal: 100, stripShield: true, fxIcon: "🤏", price: 150,
+            desc: "Крадёт 100 колец (🤏) у врага, срывает 🛡️ и замедляет." },
+          { id: "sharu_poison_dagger", key: "B", name: "Отравленный кинжал", cd: 3.0, type: "line", range: 280, dmg: 16, effect: "poison", dur: 5.5, projSpeed: 560, projColor: "#84cc16", projEmoji: "🔪", spin: true, trailEmoji: "🧪", price: 150,
+            desc: "🔪 Бросает кинжал с эффектом яда (как отравленная стрела)." }
+        ]
+      },
+      ljoke: {
+        id: "ljoke", name: "Льоке", icon: "🧪", role: "Алхимик", color: "#4ade80",
+        maxHp: 940, armor: 0.10, speed: 102, range: 210, atkDmg: 9, atkCd: 1.15, canBlock: false,
+        projSpeed: 400, projColor: "#a3e635", projEmoji: "🧪", spin: true,
+        passive: "Мастер колб: лечит отряд (💖 +380 HP) и готовит стихийные комбо.",
+        abilities: [
+          { id: "ljoke_heal", key: "Z", name: "Зелье HP", cd: 1.75, type: "targetAlly", range: 220, heal: POTION_HEAL, cleanse: true, charges: 3, isUniversalHeal: true, fxIcon: "💖", unlocked: true,
+            desc: `Лечит союзника/себя (💖 +${POTION_HEAL} HP) и снимает 🧪/🔥. Заряды в Лавке!` },
+          { id: "ljoke_poison", key: "X", name: "Ядовитая колба", cd: 2.75, type: "aoe", range: 240, radius: 78, dmg: 12, effect: "poison", dur: 5.5, fxIcon: "🧪", unlocked: true,
+            desc: "Облако Яда (🧪) по кругу — готовь к подрыву 🔥!" },
+          { id: "ljoke_fire", key: "C", name: "Огненная бомба", cd: 3.0, type: "aoe", range: 240, radius: 74, dmg: 18, effect: "burn", dur: 4.5, fxIcon: "🔥", price: 100,
+            desc: "Поджигает область (🔥) и взрывает всех отравленных врагов!" },
+          { id: "ljoke_ice", key: "V", name: "Ледяная бомба", cd: 3.25, type: "aoe", range: 240, radius: 78, dmg: 14, effect: "freeze", dur: 3.8, fxIcon: "❄️", price: 100,
+            desc: "Замораживает врагов (❄️) в зоне — готовь под 💔 Раскол!" },
+          { id: "ljoke_madness", key: "B", name: "Зелье безумия", cd: 7.0, type: "targetUnitAny", range: 250, effect: "madness", dur: 6.0, fxIcon: "😱", price: 200,
+            desc: "😱 Френдли-фаер у цели: бьёт всех подряд. У врага инвертит иконки!" },
+          { id: "ljoke_smoke", key: "N", name: "Дымовая шашка", cd: 6.0, type: "targetEnemy", range: 260, effect: "smokeBlind", dur: 5.0, fxIcon: "💣", price: 150,
+            desc: "💣 На 5с все персонажи становятся невидимыми для цели." }
+        ]
+      },
+      kilya: {
+        id: "kilya", name: "Килья", icon: "💖", role: "Жрица / Телепат", color: "#f472b6",
+        maxHp: 860, armor: 0.06, speed: 102, range: 240, atkDmg: 9, atkCd: 1.2, canBlock: false,
+        projSpeed: 440, projColor: "#f9a8d4", projEmoji: "✨",
+        passive: "Спасает отряд лечением (💖 +340 HP) и щитами (🛡️), а врагов ломает 👁️.",
+        abilities: [
+          { id: "kilya_heal", key: "Z", name: "Свет исцеления", cd: 2.1, type: "targetAlly", range: 260, heal: 340, fxIcon: "💖", unlocked: true,
+            desc: "Восстанавливает союзнику 340 HP (💖) на дистанции." },
+          { id: "kilya_shield", key: "X", name: "Золотой щит", cd: 3.5, type: "targetAlly", range: 250, shield: 46, fxIcon: "🛡️", unlocked: true,
+            desc: "Накладывает Щит (🛡️ 46) — поглощает урон и блокирует дебаффы." },
+          { id: "kilya_para", key: "C", name: "Паралич", cd: 3.25, type: "targetEnemy", range: 250, dmg: 10, effect: "immobilize", dur: 3.2, interrupt: true, fxIcon: "🌀", price: 100,
+            desc: "Парализует врага (🌀) на 3.2с и сбивает его каст." },
+          { id: "kilya_control", key: "V", name: "Подчинение", cd: 6.0, type: "targetEnemy", range: 230, castTime: 0.9, effect: "mindControl", dur: 5.0, fxIcon: "👁️", price: 200,
+            desc: "Каст 0.9с: переманивает врага (👁️) на вашу сторону на 5с!" },
+          { id: "kilya_fear", key: "B", name: "Страх", cd: 5.5, type: "targetEnemy", range: 250, effect: "fear", dur: 4.0, fxIcon: "👻", price: 150,
+            desc: "👻 Враг в ужасе убегает от команды и не может атаковать." },
+          { id: "kilya_telekinesis", key: "N", name: "Телекинез", cd: 9.0, type: "telekinesis", range: 250, dur: 7.0, fxIcon: "✨", price: 200,
+            desc: "✨ 7с двигайте врага ЛКМ; оба не атакуют и уязвимы." }
+        ]
+      },
+      bonampak: {
+        id: "bonampak", name: "Бонампак", icon: "💨", role: "Маг стихий", color: "#38bdf8",
+        maxHp: 880, armor: 0.06, speed: 104, range: 245, atkDmg: 10, atkCd: 1.15, canBlock: false,
+        projSpeed: 460, projColor: "#7dd3fc", projEmoji: "💨",
+        passive: "Повелитель стихий: впечатывает врагов Ветром (💨) в колонны и запускает комбо.",
+        abilities: [
+          { id: "bona_wind", key: "Z", name: "Порыв ветра", cd: 2.1, type: "cone", range: 175, angle: 1.05, dmg: 12, push: 115, interrupt: true, shockTrigger: true, fxIcon: "💨", unlocked: true,
+            desc: "Отталкивает врагов (💨)! В колонну = +20 урона и 😵! Триггерит ⚡." },
+          { id: "bona_ice", key: "X", name: "Ледяной осколок", cd: 2.5, type: "line", range: 290, dmg: 18, effect: "freeze", dur: 3.8, projSpeed: 500, projColor: "#38bdf8", projEmoji: "❄️", spin: true, unlocked: true,
+            desc: "Замораживает врага (❄️) — готовь под 💔 Раскол!" },
+          { id: "bona_fire", key: "C", name: "Волна огня", cd: 2.75, type: "cone", range: 165, angle: 1.15, dmg: 22, effect: "burn", dur: 4.5, fxIcon: "🔥", price: 100,
+            desc: "Конус огня (🔥) — поджигает врагов и детонирует 🧪 во Взрыв!" },
+          { id: "bona_bolt", key: "V", name: "Молния", cd: 2.75, type: "targetEnemy", range: 270, dmg: 20, effect: "shock", dur: 4.5, shockTrigger: true, fxIcon: "⚡", price: 100,
+            desc: "Вешает ⚡; если цель уже под Током — цепной разряд по 2 врагам!" },
+          { id: "bona_chain", key: "B", name: "Цепная молния", cd: 4.2, type: "chainLightning", range: 280, fxIcon: "🌩️", price: 150,
+            desc: "🌩️ Бьёт врага стандартным уроном и отскакивает в ближайшего (80%)." }
+        ]
+      }
+    };
+
+    const ROSTER_ORDER = ["tulum", "mayta", "manko", "inti", "uayna", "sharu", "ljoke", "kilya", "bonampak"];
+    const CHARACTER_ICONS = {
+      'Тулум': './icons/tulum_icon.png',
+      'Майта': './icons/mayta_icon.png',
+      'Манко': './icons/manco_icon.png',
+      'Инти': './icons/inti_icon.png',
+      'Уайна': './icons/huayna_icon.png',
+      'Шаруту': './icons/sharutu_icon.png',
+      'Льоке': './icons/lluqi_icon.png',
+      'Килья': './icons/quilla_icon.png',
+      'Бонампак': './icons/bonampac_icon.png'
+    };
+
+    function getCharacterIcon(russianName) {
+      return CHARACTER_ICONS[russianName] || null;
+    }
+
+    const loadedIcons = {};
+    for (const [name, src] of Object.entries(CHARACTER_ICONS)) {
+      const img = new Image();
+      img.src = src;
+      loadedIcons[name] = img;
+    }
+
+    const arenaBg = new Image();
+    arenaBg.src = "./icons/arena.png";
+
+    // =========================================================================
+    // 2. ПРОЦЕДУРНЫЙ ЗВУК (Web Audio API) И ФОНОВАЯ МУЗЫКА БОЯ
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    const battleMusic = new Audio("./audio/inca%20village.wav");
+    battleMusic.loop = true;
+    battleMusic.volume = 0.4;
+
+    function playBattleMusic() {
+      if (!soundEnabled) return;
+      battleMusic.volume = (battle && battle.paused) ? 0.15 : 0.4;
+      battleMusic.play().catch(() => {});
+    }
+
+    function stopBattleMusic() {
+      battleMusic.pause();
+      battleMusic.currentTime = 0;
+    }
+
+    function playSfx(kind) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (kind === "hit") {
+          osc.type = "triangle"; osc.frequency.setValueAtTime(190, now); osc.frequency.exponentialRampToValueAtTime(60, now + 0.09);
+          gain.gain.setValueAtTime(0.10, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now); osc.stop(now + 0.1);
+        } else if (kind === "shoot") {
+          osc.type = "sine"; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(220, now + 0.08);
+          gain.gain.setValueAtTime(0.07, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (kind === "block") {
+          osc.type = "square"; osc.frequency.setValueAtTime(680, now); osc.frequency.exponentialRampToValueAtTime(980, now + 0.07);
+          gain.gain.setValueAtTime(0.09, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (kind === "combo") {
+          osc.type = "sawtooth"; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(42, now + 0.28);
+          gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now); osc.stop(now + 0.3);
+        } else if (kind === "heal") {
+          osc.type = "sine"; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(760, now + 0.18);
+          gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now); osc.stop(now + 0.2);
+        } else if (kind === "pause") {
+          osc.type = "sine"; osc.frequency.setValueAtTime(320, now); osc.frequency.exponentialRampToValueAtTime(240, now + 0.08);
+          gain.gain.setValueAtTime(0.06, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (kind === "coin") {
+          osc.type = "sine"; osc.frequency.setValueAtTime(880, now); osc.frequency.setValueAtTime(1180, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now); osc.stop(now + 0.18);
+        }
+      } catch {}
+    }
+
+    // =========================================================================
+    // 3. СОСТОЯНИЕ ИГРЫ И ПОДГОТОВКИ
+    // =========================================================================
+    const setupState = {
+      picked: ["tulum", "sharu", "kilya", "bonampak"],
+      rings: 600,
+      unlocked: {},
+      healPotions: {}
+    };
+    ROSTER_ORDER.forEach(id => { setupState.healPotions[id] = 3; });
+
+    let battle = null;
+    let shopDraft = null;
+    let mouse = { x: W / 2, y: H / 2, inside: false };
+    let lastFrameTime = performance.now();
+
+    const keysDown = new Set();
+    let rmbHeld = false;
+
+    function getWasdVector() {
+      let x = 0, y = 0;
+      if (keysDown.has("w")) y -= 1;
+      if (keysDown.has("s")) y += 1;
+      if (keysDown.has("a")) x -= 1;
+      if (keysDown.has("d")) x += 1;
+      const len = Math.hypot(x, y);
+      if (len > 0) { x /= len; y /= len; }
+      return { x, y, active: len > 0 };
+    }
+
+    function isUnlocked(team, ab) {
+      if (ab.unlocked) return true;
+      if (team === 0) return !!setupState.unlocked[ab.id];
+      return false;
+    }
+
+    function areHostile(a, b) {
+      if (!a || !b || a.uid === b.uid) return false;
+      if (a.statuses.madness || b.statuses.madness) return true;
+      return a.team !== b.team;
+    }
+
+    function isHiddenFrom(observer, target) {
+      if (!target || !target.alive) return true;
+      if (target.statuses.invisible) return true;
+      if (observer && observer.statuses.smokeBlind && observer.uid !== target.uid) return true;
+      return false;
+    }
+
+    // =========================================================================
+    // 4. ГЕОМЕТРИЯ, КОЛЛИЗИИ И ЛИНИЯ ВИДИМОСТИ
+    // =========================================================================
+    function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function segmentHitsCircle(x1, y1, x2, y2, cx, cy, r) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq < 1e-6) return Math.hypot(cx - x1, cy - y1) < r;
+      let t = ((cx - x1) * dx + (cy - y1) * dy) / lenSq;
+      t = clamp(t, 0, 1);
+      const px = x1 + t * dx, py = y1 + t * dy;
+      return Math.hypot(cx - px, cy - py) < r;
+    }
+
+    function hasLineOfSight(x1, y1, x2, y2, pad = 2) {
+      for (const p of PILLARS) {
+        if (segmentHitsCircle(x1, y1, x2, y2, p.x, p.y, p.r + pad)) return false;
+      }
+      return true;
+    }
+
+    function raycastPillar(x1, y1, x2, y2) {
+      let bestX = x2, bestY = y2, hit = false;
+      const steps = 40;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const px = x1 + (x2 - x1) * t;
+        const py = y1 + (y2 - y1) * t;
+        for (const p of PILLARS) {
+          if (Math.hypot(px - p.x, py - p.y) <= p.r + 3) {
+            return { x: px, y: py, hit: true };
+          }
+        }
+      }
+      return { x: bestX, y: bestY, hit };
+    }
+
+    function resolveArenaCollisions(u, isKnockback = false, attacker = null) {
+      let hitWall = false;
+      const margin = HERO_RADIUS + 8;
+      if (u.x < margin) { u.x = margin; hitWall = true; }
+      if (u.x > W - margin) { u.x = W - margin; hitWall = true; }
+      if (u.y < margin) { u.y = margin; hitWall = true; }
+      if (u.y > H - margin) { u.y = H - margin; hitWall = true; }
+      for (const p of PILLARS) {
+        const dx = u.x - p.x, dy = u.y - p.y;
+        const d = Math.hypot(dx, dy);
+        const minD = HERO_RADIUS + p.r;
+        if (d < minD) {
+          const nx = d > 0.01 ? dx / d : 1;
+          const ny = d > 0.01 ? dy / d : 0;
+          u.x = p.x + nx * minD;
+          u.y = p.y + ny * minD;
+          hitWall = true;
+        }
+      }
+      if (isKnockback && hitWall && !u._wallHitLock) {
+        u._wallHitLock = true;
+        applyDamage(attacker, u, 20, { ignoreArmor: true, label: "🧱 В СТЕНУ!" });
+        applyStatus(u, "stun", 1.3, attacker);
+        spawnRingEffect(u.x, u.y, "#facc15", 48);
+        spawnParticles(u.x, u.y, "#cbd5e1", 14);
+        battle.shake = Math.max(battle.shake, 9);
+        battle.stats.combos++;
+        addLog(`🧱 ${u.name} впечатан в стену! (+20 урона и 😵 Стан)`, "log-combo");
+        playSfx("combo");
+      }
+    }
+
+    function hasBlockableThreat(u) {
+      if (!u || !u.alive || !u.canBlock) return false;
+      const meleeCheckR = BLOCK_RADIUS + HERO_RADIUS;
+      for (const e of battle.units) {
+        if (!e.alive || !areHostile(u, e)) continue;
+        if (e.windup && dist(u, e) <= meleeCheckR) return true;
+      }
+      for (const pr of battle.projectiles) {
+        if (pr.team !== u.team && Math.hypot(pr.x - u.x, pr.y - u.y) <= BLOCK_RADIUS) return true;
+      }
+      return false;
+    }
+
+    function tryBlockHit(defender, attacker, isMelee, rawDmg, sourceObj = null) {
+      if (!defender || !defender.alive || !defender.canBlock) return false;
+      if (!defender.blocking || defender.blockCd > 0) return false;
+
+      if (sourceObj && sourceObj.x !== undefined) {
+        if (Math.hypot(sourceObj.x - defender.x, sourceObj.y - defender.y) > BLOCK_RADIUS + HERO_RADIUS * 0.6) return false;
+      } else if (attacker && isMelee) {
+        if (dist(defender, attacker) > BLOCK_RADIUS + HERO_RADIUS) return false;
+      }
+
+      if (isMelee && defender.blockHoldMode) {
+        defender.blockHitsTaken = (defender.blockHitsTaken || 0) + 1;
+        if (defender.blockHitsTaken >= 3) {
+          defender.blocking = false;
+          defender.blockCd = BLOCK_BREAK_CD;
+          defender.blockHitsTaken = 0;
+          const chip = Math.max(2, Math.round(rawDmg * 0.3));
+          defender.hp = Math.max(0, defender.hp - chip);
+          spawnText(defender.x, defender.y - 8, `💔 ПРОБИТИЕ! -${chip}`, "#f43f5e", true);
+          spawnRingEffect(defender.x, defender.y, "#f43f5e", 46, 0.35, "💔");
+          addLog(`💔 Блок ${defender.name} пробит! (-${chip} HP, КД ${BLOCK_BREAK_CD}с)`, "log-kill");
+          playSfx("combo");
+          if (defender.hp <= 0 && defender.alive) {
+            defender.alive = false;
+            defender.casting = null;
+            defender.windup = null;
+            checkBattleEnd();
+          }
+          return true;
+        }
+      }
+
+      spawnText(defender.x, defender.y - 8, "🛡️ БЛОК!", "#f8fafc", true);
+      spawnRingEffect(defender.x, defender.y, "#f8fafc", 36, 0.25, "🛡️");
+      addLog(`🛡️ ${defender.name} блокирует атаку!`);
+      playSfx("block");
+      return true;
+    }
+
+    // =========================================================================
+    // 5. ЭКРАН ПОДГОТОВКИ И ЛАВКА МУШКЕННУ
+    // =========================================================================
+    function renderSetup() {
+      document.getElementById("picked-count-pill").textContent = `Отряд: ${setupState.picked.length} / 4`;
+      document.getElementById("setup-rings-pill").textContent = `🪙 ${setupState.rings} колец`;
+      document.getElementById("start-battle-btn").disabled = setupState.picked.length !== 4;
+
+      const grid = document.getElementById("roster-grid");
+      grid.innerHTML = "";
+      for (const id of ROSTER_ORDER) {
+        const h = ROSTER[id];
+        const idx = setupState.picked.indexOf(id);
+        const picked = idx !== -1;
+        const card = document.createElement("div");
+        card.className = "hero-pick-card" + (picked ? " picked" : "");
+        const skillsHtml = h.abilities.map(ab => {
+          const unl = isUnlocked(0, ab);
+          return `<span class="mini-skill-tag ${unl ? "" : "locked"}">${ab.name}${unl ? "" : ` (🪙${ab.price})`}</span>`;
+        }).join("") + (h.canBlock ? `<span class="mini-skill-tag">ПКМ: Блок</span>` : "");
+
+        card.innerHTML = `
+          ${picked ? `<span class="pick-order-badge">Слот #${idx + 1}</span>` : ""}
+          <div class="hero-pick-top">
+            <div class="hero-pick-name">
+              <span class="hero-avatar" style="background:${h.color}22; border-color:${h.color}">${getCharacterIcon(h.name) ? `<img src="${getCharacterIcon(h.name)}" alt="${h.name}" class="unit-icon" onerror="this.replaceWith(document.createTextNode('${h.icon}'))">` : h.icon}</span>
+              <span>${h.name}</span>
+            </div>
+            <span class="role-badge">${h.role}</span>
+          </div>
+          <div class="hero-pick-stats">
+            <span>💖 ${h.maxHp}</span>
+            <span>🛡️ ${Math.round(h.armor * 100)}%</span>
+            <span>⚡ Скор. ${h.speed}</span>
+          </div>
+          <div class="hero-pick-desc">${h.passive}</div>
+          <div class="hero-pick-skills">${skillsHtml}</div>
+        `;
+        card.onclick = () => {
+          if (picked) setupState.picked.splice(idx, 1);
+          else if (setupState.picked.length < 4) setupState.picked.push(id);
+          renderSetup();
+        };
+        grid.appendChild(card);
+      }
+    }
+
+    function resetShopToDefault() {
+      shopDraft = null;
+      document.getElementById("shop-grid").classList.remove("hidden");
+      document.getElementById("shop-confirm-panel").classList.add("hidden");
+      renderShop();
+    }
+
+    function openShop() {
+      keysDown.clear();
+      rmbHeld = false;
+      if (battle && !battle.over) {
+        battle.paused = true;
+        updatePauseUI();
+      }
+      resetShopToDefault();
+      document.getElementById("shop-modal").classList.add("open");
+    }
+
+    function renderShop() {
+      const rings = battle ? battle.rings : setupState.rings;
+      document.getElementById("shop-rings-label").textContent = `🪙 ${rings}`;
+      if (shopDraft) { renderShopConfirm(rings); return; }
+
+      const grid = document.getElementById("shop-grid");
+      grid.classList.remove("hidden");
+      document.getElementById("shop-confirm-panel").classList.add("hidden");
+      grid.innerHTML = "";
+
+      const activeHeroIds = battle
+        ? battle.units.filter(u => u.ownerTeam === 0 && u.alive).map(u => u.charId)
+        : setupState.picked;
+
+      if (activeHeroIds.length > 0) {
+        const healCard = document.createElement("div");
+        healCard.className = "shop-item";
+        healCard.innerHTML = `
+          <div>
+            <div class="shop-item-title">💖 Зелье здоровья (универсальное)</div>
+            <div class="shop-item-desc">+${POTION_HEAL} HP и снимает 🧪/🔥. Льоке кидает его любому союзнику/себе, остальные выпивают сами.</div>
+          </div>
+          <button>Выбрать (🪙 100)</button>
+        `;
+        healCard.querySelector("button").onclick = () => {
+          shopDraft = { id: "universal_heal", name: "Зелье здоровья", unitPrice: 100, consumable: true, isUniversalHeal: true, qty: 1, targetCharId: null };
+          renderShopConfirm(rings);
+        };
+        grid.appendChild(healCard);
+      }
+
+      for (const heroId of activeHeroIds) {
+        const h = ROSTER[heroId];
+        for (const ab of h.abilities) {
+          if (ab.unlocked) continue;
+          const owned = !!setupState.unlocked[ab.id];
+          const card = document.createElement("div");
+          card.className = "shop-item";
+          card.innerHTML = `
+            <div>
+              <div class="shop-item-title">${h.icon} ${h.name}: ${ab.name}</div>
+              <div class="shop-item-desc">${ab.desc} (CD ${ab.cd}с)</div>
+            </div>
+            <button ${owned ? "disabled" : ""}>${owned ? "✓ Открыто" : `Выбрать (🪙 ${ab.price})`}</button>
+          `;
+          card.querySelector("button").onclick = () => {
+            shopDraft = { id: ab.id, name: `${h.name}: «${ab.name}»`, unitPrice: ab.price, consumable: false, isUniversalHeal: false, qty: 1, heroId };
+            renderShopConfirm(rings);
+          };
+          grid.appendChild(card);
+        }
+      }
+      if (grid.children.length === 0) {
+        grid.innerHTML = `<div style="color:var(--muted); font-size:13px;">Сначала выберите 4 героев на экране подготовки.</div>`;
+      }
+    }
+
+    function renderShopConfirm(rings) {
+      document.getElementById("shop-grid").classList.add("hidden");
+      const panel = document.getElementById("shop-confirm-panel");
+      panel.classList.remove("hidden");
+
+      const totalCost = shopDraft.unitPrice * shopDraft.qty;
+      const enoughRings = rings >= totalCost;
+      const needsTarget = shopDraft.isUniversalHeal && !shopDraft.targetCharId;
+
+      const availableHeroIds = battle
+        ? battle.units.filter(u => u.ownerTeam === 0 && u.alive).map(u => u.charId)
+        : setupState.picked;
+
+      let qtyHtml = shopDraft.consumable ? `
+        <div style="text-align:center; font-size:13px; color:var(--muted);">Выберите количество:</div>
+        <div class="qty-row">
+          <button id="qty-minus" class="qty-btn">−</button>
+          <strong style="font-size:20px; min-width:34px; text-align:center;">${shopDraft.qty}</strong>
+          <button id="qty-plus" class="qty-btn">+</button>
+        </div>` : "";
+
+      let charPickerHtml = shopDraft.isUniversalHeal ? `
+        <div style="text-align:center; font-size:13px; color:var(--muted);">Для какого персонажа покупаем зелье?</div>
+        <div class="char-picker">
+          ${availableHeroIds.map(id => {
+            const h = ROSTER[id];
+            const u = battle ? battle.units.find(pc => pc.ownerTeam === 0 && pc.charId === id) : null;
+            const cur = u ? (u.healPotions || 0) : (setupState.healPotions[id] || 0);
+            return `<button class="char-pick-btn ${shopDraft.targetCharId === id ? "active" : ""}" data-char="${id}"><span>${h.icon}</span><span>${h.name} (×${cur})</span></button>`;
+          }).join("")}
+        </div>` : "";
+
+      let confirmHtml = needsTarget
+        ? `<div style="text-align:center; font-size:13px; color:var(--muted);">Сначала выберите персонажа выше</div>`
+        : !enoughRings
+          ? `<div class="confirm-notice">Недостаточно колец! Нужно 🪙 ${totalCost}, у вас 🪙 ${rings}.</div>`
+          : `<div class="confirm-question">Потратить <span style="color:var(--gold);">🪙 ${totalCost}</span> на «${shopDraft.name}»${shopDraft.consumable ? ` (×${shopDraft.qty})` : ""}${shopDraft.isUniversalHeal ? ` для <strong>${ROSTER[shopDraft.targetCharId].name}</strong>` : ""}?</div>`;
+
+      panel.innerHTML = `
+        <div class="shop-confirm-box">
+          <div style="text-align:center; font-size:17px; font-weight:800; color:var(--gold);">${shopDraft.name}</div>
+          ${qtyHtml}${charPickerHtml}${confirmHtml}
+          <div class="confirm-actions">
+            ${(!needsTarget && enoughRings) ? `<button id="shop-yes-btn" class="primary">Да</button>` : ""}
+            <button id="shop-no-btn">Нет</button>
+          </div>
+        </div>`;
+
+      if (shopDraft.consumable) {
+        panel.querySelector("#qty-minus").onclick = () => { if (shopDraft.qty > 1) { shopDraft.qty--; renderShopConfirm(rings); } };
+        panel.querySelector("#qty-plus").onclick = () => { shopDraft.qty++; renderShopConfirm(rings); };
+      }
+      if (shopDraft.isUniversalHeal) {
+        panel.querySelectorAll(".char-pick-btn").forEach(btn => {
+          btn.onclick = () => { shopDraft.targetCharId = btn.dataset.char; renderShopConfirm(rings); };
+        });
+      }
+      panel.querySelector("#shop-no-btn").onclick = resetShopToDefault;
+      const yesBtn = panel.querySelector("#shop-yes-btn");
+      if (yesBtn) {
+        yesBtn.onclick = () => {
+          if (battle) battle.rings -= totalCost; else setupState.rings -= totalCost;
+          if (shopDraft.isUniversalHeal) {
+            const cid = shopDraft.targetCharId;
+            if (battle) {
+              const u = battle.units.find(pc => pc.ownerTeam === 0 && pc.charId === cid);
+              if (u) {
+                u.healPotions = (u.healPotions || 0) + shopDraft.qty;
+                if (u.charId === "ljoke") u.charges["ljoke_heal"] = u.healPotions;
+              }
+              addLog(`🏪 Куплено зелье HP (×${shopDraft.qty}) для ${ROSTER[cid].name}!`, "log-combo");
+              updateBattleHUD(); renderSkillDock(true);
+            } else {
+              setupState.healPotions[cid] = (setupState.healPotions[cid] || 0) + shopDraft.qty;
+              renderSetup();
+            }
+          } else {
+            setupState.unlocked[shopDraft.id] = true;
+            if (battle) {
+              addLog(`🏪 Куплено: ${shopDraft.name}!`, "log-combo");
+              updateBattleHUD(); renderSkillDock(true);
+            } else renderSetup();
+          }
+          playSfx("coin"); resetShopToDefault();
+        };
+      }
+    }
+
+    // =========================================================================
+    // 6. СОЗДАНИЕ И ЗАПУСК БОЯ (СОЛО + PVP)
+    // =========================================================================
+    function pickEnemyTeam() {
+      const mode = document.getElementById("enemy-mode-select").value;
+      const remaining = ROSTER_ORDER.filter(id => !setupState.picked.includes(id));
+      if (mode === "balanced") {
+        const priority = ["mayta", "tulum", "inti", "ljoke", "bonampak", "manko", "kilya", "uayna", "sharu"];
+        return priority.filter(id => remaining.includes(id)).slice(0, 4);
+      }
+      return [...remaining].sort(() => Math.random() - 0.5).slice(0, 4);
+    }
+
+    function makeUnit(uid, team, charId, x, y, slotIndex, ownerTeam = team) {
+      const def = ROSTER[charId];
+      const healCount = ownerTeam === 0 ? (setupState.healPotions[charId] ?? 3) : 3;
+      const charges = {};
+      def.abilities.forEach(a => {
+        if (a.isUniversalHeal) charges[a.id] = healCount;
+        else if (a.charges) charges[a.id] = a.charges;
+      });
+      const cds = {};
+      if (ownerTeam === 1 && !window.PVP_CONFIG.active) {
+        def.abilities.forEach(a => { cds[a.id] = a.isDefaultAttack ? 0 : (1.0 + Math.random() * 1.5); });
+      }
+      return {
+        uid, charId, name: def.name, icon: def.icon, role: def.role, color: def.color,
+        ownerTeam, team, slotIndex,
+        x, y, vx: 0, vy: 0, facing: team === 0 ? 0 : Math.PI,
+        hp: def.maxHp, maxHp: def.maxHp, shield: 0,
+        armor: def.armor, speed: def.speed, range: def.range,
+        atkDmg: def.atkDmg, atkCd: def.atkCd, atkTimer: 0.4 + Math.random() * 0.5,
+        isMelee: !!def.isMelee, canBlock: !!def.canBlock,
+        projSpeed: def.projSpeed || 480, projColor: def.projColor || "#fff",
+        projEmoji: def.projEmoji || "➳",
+        projAngleOffset: def.projAngleOffset || 0,
+        projSpin: !!def.spin,
+        abilities: def.abilities,
+        cds, charges, healPotions: healCount,
+        statuses: {},
+        moveTarget: null, attackTargetId: null, queuedCast: null, casting: null,
+        windup: null,
+        blocking: false, blockHoldMode: false, blockCd: 0, blockHitsTaken: 0, blockTapTimer: 0,
+        knockback: null, speedBoostTimer: 0,
+        pingPong: null,
+        telekinesisHoldUid: null,
+        aiThinkTimer: (ownerTeam === 1 && !window.PVP_CONFIG.active) ? (1.2 + Math.random() * 1.2) : 0,
+        manualOrder: false, alive: true
+      };
+    }
+
+    function startBattleWithTeams(leftIds, rightIds, opts = {}) {
+      keysDown.clear();
+      rmbHeld = false;
+      const leftSpawns = [{ x: 115, y: 145 }, { x: 115, y: 240 }, { x: 115, y: 335 }, { x: 115, y: 430 }];
+      const rightSpawns = [{ x: W - 115, y: 145 }, { x: W - 115, y: 240 }, { x: W - 115, y: 335 }, { x: W - 115, y: 430 }];
+
+      const isPvP = !!opts.isPvP;
+      const units = [];
+      leftIds.forEach((cid, i) => units.push(makeUnit(`p_${i}`, 0, cid, leftSpawns[i].x, leftSpawns[i].y, i, 0)));
+      rightIds.forEach((cid, i) => units.push(makeUnit(`e_${i}`, 1, cid, rightSpawns[i].x, rightSpawns[i].y, i, 1)));
+
+      battle = {
+        units, projectiles: [], particles: [], effects: [], texts: [],
+        rings: setupState.rings, enemyRings: isPvP ? setupState.rings : 200,
+        altarTimer: 5.0, altarReady: false,
+        paused: true, speed: 1, allyAi: !isPvP,
+        isPvP,
+        selectedUid: "p_0", armedAbIndex: null,
+        shake: 0, time: 0, over: false, logs: [],
+        stats: { combos: 0, dmgDealt: 0, kills: 0 }
+      };
+
+      if (isPvP) {
+        addLog(`🌐 PvP-матч: ${opts.myName || "Вы"} vs ${opts.opponentName || "Соперник"}. Управляйте своим отрядом.`, "log-combo");
+      } else {
+        addLog("⚔️ Бой начался! ЛКМ — атака, ПКМ — блок, 1–= — кнопки дока, F1–F4 — выбор героя.");
+      }
+
+      document.getElementById("setup-screen").classList.add("hidden");
+      document.getElementById("battle-screen").classList.remove("hidden");
+      document.getElementById("result-modal").classList.remove("open");
+
+      const aiBtn = document.getElementById("ally-ai-btn");
+      aiBtn.textContent = `🤖 Авто-бой пати: ${battle.allyAi ? "ВКЛ" : "ВЫКЛ"}`;
+      aiBtn.classList.toggle("active-toggle", battle.allyAi);
+
+      updatePauseUI();
+      updateBattleHUD();
+      renderPartySidebar(true);
+      renderSkillDock(true);
+
+      battleMusic.currentTime = 0;
+      playBattleMusic();
+    }
+
+    function startBattle() {
+      window.PVP_CONFIG.active = false;
+      const enemyIds = pickEnemyTeam();
+      startBattleWithTeams(setupState.picked, enemyIds, { isPvP: false });
+    }
+
+    window.startPvPBattle = function ({ role, myName, opponentName, myPicked, enemyPicked, seed }) {
+      window.PVP_CONFIG.active = true;
+      window.PVP_CONFIG.role = role;
+      window.PVP_CONFIG.myName = myName || "Игрок";
+      window.PVP_CONFIG.opponentName = opponentName || "Соперник";
+      window.PVP_CONFIG.seed = seed ?? null;
+
+      setupState.picked = [...myPicked];
+      const leftIds = role === "host" ? myPicked : enemyPicked;
+      const rightIds = role === "host" ? enemyPicked : myPicked;
+      startBattleWithTeams(leftIds, rightIds, { isPvP: true, myName, opponentName });
+    };
+
+    window.applyRemotePvPCmd = function (from, data) {
+      if (!battle || battle.over || !data) return;
+      const mirrorX = (x) => (typeof x === "number" ? W - x : x);
+      const mapUid = (uid) => {
+        if (!uid) return null;
+        if (uid.startsWith("p_")) return "e_" + uid.slice(2);
+        if (uid.startsWith("e_")) return "p_" + uid.slice(2);
+        return uid;
+      };
+
+      if (data.kind === "pause") {
+        battle.paused = !!data.paused;
+        updatePauseUI();
+        return;
+      }
+      if (data.kind === "log" && data.text) {
+        addLog(`🌐 ${data.text}`);
+        return;
+      }
+
+      const unit = getUnit(mapUid(data.unitUid));
+      if (!unit || !unit.alive) return;
+
+      if (data.kind === "move") {
+        unit.moveTarget = { x: clamp(mirrorX(data.x), 26, W - 26), y: clamp(data.y, 26, H - 26) };
+        unit.attackTargetId = null; unit.queuedCast = null; unit.manualOrder = true;
+      } else if (data.kind === "attack") {
+        unit.attackTargetId = mapUid(data.targetUid);
+        unit.moveTarget = null; unit.queuedCast = null; unit.manualOrder = true;
+      } else if (data.kind === "cast") {
+        const ab = unit.abilities[data.abIndex];
+        if (!ab) return;
+        const tgtUid = mapUid(data.targetId);
+        const tgt = tgtUid ? getUnit(tgtUid) : null;
+        const tx = tgt ? tgt.x : clamp(mirrorX(data.tx), 26, W - 26);
+        const ty = tgt ? tgt.y : clamp(data.ty, 26, H - 26);
+        executeAbilityNow(unit, ab, tgtUid, tx, ty);
+      } else if (data.kind === "block") {
+        unit.blocking = !!data.blocking;
+        unit.blockHoldMode = !!data.hold;
+        if (data.blocking) unit.blockTapTimer = 0.45;
+      } else if (data.kind === "potion") {
+        drinkSelfPotion(unit);
+      }
+    };
+
+    function getUnit(uid) { return battle ? battle.units.find(u => u.uid === uid) : null; }
+    function getSelectedUnit() {
+      if (!battle) return null;
+      const u = getUnit(battle.selectedUid);
+      return (u && u.ownerTeam === 0) ? u : null;
+    }
+
+    function addLog(msg, cls = "") {
+      if (!battle) return;
+      battle.logs.unshift({ msg, cls });
+      if (battle.logs.length > 35) battle.logs.pop();
+      const el = document.getElementById("battle-log");
+      if (el) el.innerHTML = battle.logs.map(l => `<div class="${l.cls}">• ${l.msg}</div>`).join("");
+    }
+
+    // =========================================================================
+    // 7. БОЕВАЯ МЕХАНИКА: УРОН, СТАТУСЫ, КРОСС-КЛАССОВЫЕ КОМБО
+    // =========================================================================
+    function spawnText(x, y, text, color = "#fff", big = false) {
+      battle.texts.push({ x: x + (Math.random() - 0.5) * 16, y: y - 14, text, color, big, life: big ? 1.35 : 0.9, maxLife: big ? 1.35 : 0.9 });
+    }
+    function spawnParticles(x, y, color, count = 10, speed = 110) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = speed * (0.35 + Math.random() * 0.85);
+        battle.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, r: 2 + Math.random() * 3, life: 0.35 + Math.random() * 0.3, maxLife: 0.65 });
+      }
+    }
+    function spawnRingEffect(x, y, color, maxR, duration = 0.38, icon = null) {
+      battle.effects.push({ kind: "ring", x, y, color, maxR, icon, life: duration, maxLife: duration });
+    }
+    function spawnConeEffect(x, y, angle, spread, range, color, duration = 0.32, icon = null) {
+      battle.effects.push({ kind: "cone", x, y, angle, spread, range, color, icon, life: duration, maxLife: duration });
+    }
+    function spawnBoltEffect(x1, y1, x2, y2, color, duration = 0.28) {
+      battle.effects.push({ kind: "bolt", x1, y1, x2, y2, color, life: duration, maxLife: duration });
+    }
+    function spawnIconBurst(x, y, icon, size = 28, duration = 0.48) {
+      battle.effects.push({ kind: "icon", x, y, icon, size, life: duration, maxLife: duration });
+    }
+
+    function applyStatus(target, key, dur, source) {
+      if (!target.alive) return;
+      const isNegative = (key !== "invisible" && key !== "reflect" && key !== "berserkRage");
+      if (isNegative && target.shield > 0) {
+        spawnText(target.x, target.y, "🛡️ ИММУН", "#fde047");
+        return;
+      }
+      target.statuses[key] = { dur, tickTimer: 0.95, sourceId: source ? source.uid : null };
+      if (key === "stun" && (target.casting || target.windup)) {
+        addLog(`😵 Замах/каст ${target.name} сбит!`, "log-combo");
+        spawnText(target.x, target.y - 10, "СБИТ!", "#f43f5e", true);
+        target.casting = null;
+        target.windup = null;
+      }
+      if (key === "mindControl" && source) {
+        target.team = source.team;
+        target.attackTargetId = null;
+        target.queuedCast = null;
+        target.windup = null;
+        spawnRingEffect(target.x, target.y, "#a855f7", 55, 0.48, "👁️");
+        addLog(`👁️ ${target.name} подчинён на ${dur}с!`, "log-combo");
+      }
+      if (key === "madness") {
+        target.attackTargetId = null;
+        target.queuedCast = null;
+        spawnRingEffect(target.x, target.y, "#ec4899", 56, 0.5, "😱");
+        addLog(`😱 ${target.name} впал в безумие (френдли-фаер)!`, "log-combo");
+      }
+      if (key === "fear") {
+        target.attackTargetId = null;
+        target.queuedCast = null;
+        target.windup = null;
+        spawnRingEffect(target.x, target.y, "#e2e8f0", 52, 0.45, "👻");
+        addLog(`👻 ${target.name} в ужасе убегает!`, "log-combo");
+      }
+      if (key === "taunt" && source) {
+        target.statuses.taunt.taunterId = source.uid;
+        target.attackTargetId = source.uid;
+      }
+    }
+
+    function applyDamage(attacker, target, rawDmg, opts = {}) {
+      if (!target || !target.alive) return 0;
+
+      if (!opts.isDoT && !opts.bypassBlock && target.blocking && target.blockCd <= 0) {
+        if (tryBlockHit(target, attacker, !!opts.meleeHit || !!(attacker && attacker.isMelee && !opts.sourceObj), rawDmg, opts.sourceObj)) {
+          return 0;
+        }
+      }
+
+      let dmg = rawDmg;
+      if (attacker && attacker.ownerTeam === 1 && !battle.isPvP && !opts.isDoT && !opts.friendlyFire) dmg *= 0.72;
+      if (attacker && attacker.charId === "mayta" && !opts.isDoT) {
+        const lostPct = 1 - attacker.hp / attacker.maxHp;
+        dmg *= (1 + lostPct * 0.65);
+      }
+      if (target.statuses.telekinesis && !opts.isDoT) {
+        dmg *= 1.25;
+      }
+
+      let isCrit = false, critLabel = "";
+      if ((opts.fromInvis || (attacker && attacker.statuses.invisible)) && !opts.isDoT) {
+        if (attacker && attacker.statuses.invisible) delete attacker.statuses.invisible;
+        dmg *= 2.2; isCrit = true; critLabel = "🗡️ ИЗ ТЕНИ!";
+        battle.stats.combos++; battle.shake = Math.max(battle.shake, 7);
+        addLog(`🗡️ ${attacker.name} бьёт из невидимости по ${target.name}!`, "log-combo");
+        playSfx("combo");
+      }
+      if (opts.sniperShot && target.statuses.immobilize) {
+        dmg *= 1.6; opts.ignoreArmor = true; isCrit = true; critLabel = "➳ КАЗНЬ!";
+        battle.stats.combos++; battle.shake = Math.max(battle.shake, 6);
+        addLog(`➳ Снайперская казнь! ${attacker.name} критует по парализованному ${target.name}!`, "log-combo");
+        playSfx("combo");
+      }
+      if (!opts.ignoreArmor) dmg *= (1 - target.armor);
+      dmg = Math.max(1, Math.round(dmg));
+
+      if (target.shield > 0) {
+        const absorbed = Math.min(target.shield, dmg);
+        target.shield -= absorbed; dmg -= absorbed;
+        if (absorbed > 0) spawnText(target.x, target.y - 6, `🛡️-${absorbed}`, "#fde047");
+      }
+      if (dmg > 0) {
+        target.hp = Math.max(0, target.hp - dmg);
+        if (attacker && attacker.ownerTeam === 0 && target.ownerTeam === 1) battle.stats.dmgDealt += dmg;
+        spawnText(target.x, target.y, opts.label ? `${opts.label} -${dmg}` : (critLabel ? `${critLabel} -${dmg}` : `-${dmg}`), isCrit || opts.label ? "#facc15" : "#f87171", isCrit || !!opts.label);
+        spawnParticles(target.x, target.y, isCrit ? "#facc15" : "#ef4444", isCrit ? 14 : 6);
+      }
+      if (!opts.isDoT && target.alive && opts.meleeHit && target.statuses.freeze) {
+        delete target.statuses.freeze;
+        battle.stats.combos++; battle.shake = Math.max(battle.shake, 9);
+        spawnRingEffect(target.x, target.y, "#38bdf8", 65, 0.45, "💔");
+        spawnParticles(target.x, target.y, "#7dd3fc", 18, 150);
+        addLog(`💔 РАСКОЛ! ${attacker.name} разбивает замороженного ${target.name} (+30 урона + 😵)!`, "log-combo");
+        playSfx("combo");
+        applyStatus(target, "stun", 1.5, attacker);
+        applyDamage(attacker, target, 30, { ignoreArmor: true, isDoT: true, label: "💔 РАСКОЛ!" });
+      }
+      if (target.hp <= 0 && target.alive) {
+        target.alive = false; target.casting = null; target.windup = null;
+        if (target.telekinesisHoldUid) {
+          const held = getUnit(target.telekinesisHoldUid);
+          if (held) delete held.statuses.telekinesis;
+          target.telekinesisHoldUid = null;
+        }
+        spawnRingEffect(target.x, target.y, "#ef4444", 60, 0.5);
+        spawnParticles(target.x, target.y, target.color, 22, 140);
+        if (target.ownerTeam === 1) {
+          battle.rings += 100; battle.stats.kills++;
+          addLog(`💀 ${target.name} повержен! +100 колец`, "log-kill"); playSfx("coin");
+        } else {
+          battle.enemyRings += 100;
+          addLog(`💀 Ваш герой ${target.name} пал в бою!`, "log-kill");
+        }
+        checkBattleEnd();
+      }
+      return dmg;
+    }
+
+    function triggerElementalCombos(attacker, target, ab) {
+      if (!target || !target.alive) return;
+      const hasPoison = !!target.statuses.poison;
+      const hasBurn = !!target.statuses.burn;
+      if ((ab.effect === "burn" && hasPoison) || (ab.effect === "poison" && hasBurn)) {
+        delete target.statuses.poison; delete target.statuses.burn;
+        battle.stats.combos++; battle.shake = Math.max(battle.shake, 11);
+        const blastDmg = attacker && attacker.ownerTeam === 1 && !battle.isPvP ? 16 : 24;
+        const blastRadius = 90;
+        spawnRingEffect(target.x, target.y, "#f97316", blastRadius, 0.45, "🔥");
+        spawnParticles(target.x, target.y, "#fb923c", 22, 165);
+        spawnParticles(target.x, target.y, "#a3e635", 14, 140);
+        addLog(`💥 ТОКСИЧНЫЙ ВЗРЫВ на ${target.name}! (+${blastDmg} AoE урона!)`, "log-combo");
+        playSfx("combo");
+        for (const u of battle.units) {
+          if (u.alive && areHostile(attacker, u) && dist(u, target) <= blastRadius) {
+            applyDamage(attacker, u, blastDmg, { ignoreArmor: true, isDoT: true, label: "🔥 ВЗРЫВ!" });
+          }
+        }
+        return;
+      }
+      if (ab.shockTrigger && target.statuses.shock) {
+        delete target.statuses.shock;
+        battle.stats.combos++; battle.shake = Math.max(battle.shake, 8);
+        addLog(`⚡ ЦЕПНАЯ ПЕРЕГРУЗКА от ${target.name}!`, "log-combo");
+        playSfx("combo");
+        const nearby = battle.units
+          .filter(u => u.alive && u.uid !== target.uid && areHostile(attacker, u) && dist(u, target) <= 175)
+          .sort((a, b) => dist(a, target) - dist(b, target)).slice(0, 2);
+        for (const nb of nearby) {
+          spawnBoltEffect(target.x, target.y, nb.x, nb.y, "#fde047", 0.35);
+          spawnIconBurst(nb.x, nb.y, "⚡", 24, 0.4);
+          applyDamage(attacker, nb, 20, { ignoreArmor: true, isDoT: true, label: "⚡ ЦЕПЬ!" });
+          applyStatus(nb, "shock", 3.0, attacker);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. ПРИМЕНЕНИЕ СПОСОБНОСТЕЙ И ЗЕЛЬЯ HP
+    // =========================================================================
+    function drinkSelfPotion(u) {
+      if (!u || !u.alive || (u.healPotions || 0) <= 0 || u.hp >= u.maxHp) return false;
+      u.healPotions--;
+      delete u.statuses.poison; delete u.statuses.burn;
+      u.hp = Math.min(u.maxHp, u.hp + POTION_HEAL);
+      spawnText(u.x, u.y, `💖 +${POTION_HEAL}`, "#4ade80", true);
+      spawnRingEffect(u.x, u.y, "#4ade80", 42, 0.45, "💖");
+      addLog(`💖 ${u.name} выпивает зелье здоровья (+${POTION_HEAL} HP, осталось: ${u.healPotions})`, "log-heal");
+      playSfx("heal");
+      if (u.ownerTeam === 0) emitPvPCmd({ kind: "potion", unitUid: u.uid });
+      return true;
+    }
+
+    function canUseAbility(u, ab) {
+      if (!u.alive || u.statuses.stun || u.statuses.fear || u.statuses.telekinesis || u.telekinesisHoldUid || u.casting || u.windup) return false;
+      if (!isUnlocked(u.ownerTeam, ab)) return false;
+      if (!ab.isDefaultAttack && (u.cds[ab.id] || 0) > 0) return false;
+      if (ab.isUniversalHeal) return (u.healPotions || 0) > 0;
+      if (ab.charges !== undefined && (u.charges[ab.id] || 0) <= 0) return false;
+      return true;
+    }
+
+    function executeAbilityNow(u, ab, targetId, tx, ty, skipWindup = false) {
+      if (!skipWindup && !canUseAbility(u, ab)) return false;
+
+      if (!skipWindup && ab.meleeHit) {
+        u.windup = { timer: MELEE_WINDUP, kind: "ability", ab, targetId, tx, ty };
+        u.moveTarget = null;
+        return true;
+      }
+
+      if (ab.castTime && !u._castFinished) {
+        u.casting = { ab, timer: ab.castTime, total: ab.castTime, targetId, tx, ty };
+        u.moveTarget = null;
+        return true;
+      }
+      u._castFinished = false;
+
+      if (!ab.isDefaultAttack && ab.cd > 0) u.cds[ab.id] = ab.cd;
+      if (ab.isUniversalHeal) {
+        u.healPotions = Math.max(0, (u.healPotions || 0) - 1);
+        u.charges[ab.id] = u.healPotions;
+      } else if (ab.charges !== undefined) {
+        u.charges[ab.id] = Math.max(0, (u.charges[ab.id] || 0) - 1);
+      }
+
+      if (ab.selfHpCost) {
+        u.hp = Math.max(1, u.hp - ab.selfHpCost);
+        spawnText(u.x, u.y, `-${ab.selfHpCost} HP`, "#fb7185");
+      }
+
+      const target = targetId ? getUnit(targetId) : null;
+      const aimX = target ? target.x : tx;
+      const aimY = target ? target.y : ty;
+      const ang = Math.atan2(aimY - u.y, aimX - u.x);
+      if (ab.type !== "selfBuff" && ab.type !== "selfAoE") u.facing = ang;
+
+      const wasInvis = !!u.statuses.invisible;
+      if (ab.effect !== "invisible" && wasInvis && ab.type !== "targetEnemy" && ab.type !== "line" && ab.type !== "blinkStrike") {
+        delete u.statuses.invisible;
+      }
+
+      if (ab.type === "selfBuff") {
+        if (ab.effect) applyStatus(u, ab.effect, ab.dur, u);
+        if (ab.shield) u.shield += ab.shield;
+        if (ab.speedBoost) u.speedBoostTimer = ab.speedBoost;
+        spawnRingEffect(u.x, u.y, ab.effect === "reflect" ? "#facc15" : u.color, 46, 0.42, ab.fxIcon || null);
+        addLog(`${ab.fxIcon || u.icon} ${u.name} использует «${ab.name}»`); playSfx("heal");
+      } else if (ab.type === "selfAoE") {
+        spawnRingEffect(u.x, u.y, u.color, ab.radius, 0.42, ab.fxIcon || null);
+        if (ab.shield) u.shield += ab.shield;
+        for (const en of battle.units) {
+          if (en.alive && areHostile(u, en) && dist(u, en) <= ab.radius) {
+            if (ab.dmg) applyDamage(u, en, ab.dmg, { meleeHit: ab.meleeHit });
+            if (ab.effect) applyStatus(en, ab.effect, ab.dur, u);
+            if (ab.push) {
+              const pa = Math.atan2(en.y - u.y, en.x - u.x);
+              en._wallHitLock = false;
+              en.knockback = { vx: Math.cos(pa) * 380, vy: Math.sin(pa) * 380, timer: ab.push / 380, attacker: u };
+            }
+          }
+        }
+        addLog(`${u.icon} ${u.name} применяет «${ab.name}»`); playSfx("hit");
+      } else if (ab.type === "cone") {
+        spawnConeEffect(u.x, u.y, ang, ab.angle, ab.range, ab.effect === "burn" ? "#f97316" : (ab.push ? "#7dd3fc" : u.color), 0.34, ab.fxIcon || null);
+        for (const en of battle.units) {
+          if (!en.alive || !areHostile(u, en)) continue;
+          if (dist(u, en) > ab.range + HERO_RADIUS) continue;
+          let diff = Math.atan2(en.y - u.y, en.x - u.x) - ang;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) <= ab.angle * 0.55) {
+            if (ab.interrupt && en.casting) { en.casting = null; spawnText(en.x, en.y - 12, "СБИТ КАСТ!", "#f43f5e", true); }
+            triggerElementalCombos(u, en, ab);
+            if (ab.dmg) applyDamage(u, en, ab.dmg, { meleeHit: ab.meleeHit });
+            if (ab.effect) applyStatus(en, ab.effect, ab.dur, u);
+            if (ab.push && en.alive) {
+              const pa = Math.atan2(en.y - u.y, en.x - u.x);
+              en._wallHitLock = false;
+              en.knockback = { vx: Math.cos(pa) * 440, vy: Math.sin(pa) * 440, timer: ab.push / 440, attacker: u };
+            }
+          }
+        }
+        playSfx("hit");
+      } else if (ab.type === "arrowHail") {
+        const consumeInvis = !!u.statuses.invisible;
+        if (consumeInvis) delete u.statuses.invisible;
+        for (let i = 0; i < 12; i++) {
+          const spread = (i - 5.5) * 0.065;
+          const a = ang + spread;
+          battle.projectiles.push({
+            x: u.x + Math.cos(a) * (HERO_RADIUS + 4), y: u.y + Math.sin(a) * (HERO_RADIUS + 4),
+            vx: Math.cos(a) * 560, vy: Math.sin(a) * 560,
+            team: u.team, attacker: u, ab, dmg: ab.dmg, rangeLeft: ab.range,
+            color: "#34d399", emoji: "➸", angleOffset: 0, spin: false, spinAngle: 0,
+            splashRadius: HERO_RADIUS * 2, fromInvis: consumeInvis
+          });
+        }
+        addLog(`➸ ${u.name} выпускает Град стрел (12 шт.)!`, "log-combo");
+        playSfx("shoot");
+      } else if (ab.type === "line" || ab.type === "volley") {
+        const angles = ab.type === "volley" ? [ang - 0.24, ang, ang + 0.24] : [ang];
+        const consumeInvis = !!u.statuses.invisible;
+        if (consumeInvis) delete u.statuses.invisible;
+        for (const a of angles) {
+          battle.projectiles.push({
+            x: u.x + Math.cos(a) * (HERO_RADIUS + 4), y: u.y + Math.sin(a) * (HERO_RADIUS + 4),
+            vx: Math.cos(a) * (ab.projSpeed || 520), vy: Math.sin(a) * (ab.projSpeed || 520),
+            team: u.team, attacker: u, ab, rangeLeft: ab.range,
+            color: ab.projColor || "#fde047", emoji: ab.projEmoji || "➳",
+            angleOffset: ab.projAngleOffset || 0, spin: !!ab.spin, spinAngle: 0,
+            trailEmoji: ab.trailEmoji || null, fromInvis: consumeInvis
+          });
+        }
+        playSfx("shoot");
+      } else if (ab.type === "aoe") {
+        const clampedD = Math.min(Math.hypot(aimX - u.x, aimY - u.y), ab.range);
+        const gx = clamp(u.x + Math.cos(ang) * clampedD, 30, W - 30);
+        const gy = clamp(u.y + Math.sin(ang) * clampedD, 30, H - 30);
+        const col = ab.effect === "burn" ? "#f97316" : ab.effect === "freeze" ? "#38bdf8" : ab.effect === "poison" ? "#84cc16" : "#94a3b8";
+        spawnRingEffect(gx, gy, col, ab.radius, 0.5, ab.fxIcon || null);
+        spawnParticles(gx, gy, col, 18, 120);
+        for (const en of battle.units) {
+          if (en.alive && areHostile(u, en) && Math.hypot(en.x - gx, en.y - gy) <= ab.radius + HERO_RADIUS * 0.6) {
+            triggerElementalCombos(u, en, ab);
+            if (ab.dmg) applyDamage(u, en, ab.dmg);
+            if (ab.effect) applyStatus(en, ab.effect, ab.dur, u);
+            if (ab.secondEffect) applyStatus(en, ab.secondEffect, 3.0, u);
+          }
+        }
+        playSfx("hit");
+      } else if (ab.type === "dash" || ab.type === "leap") {
+        const d = Math.min(Math.hypot(aimX - u.x, aimY - u.y), ab.range);
+        const nx = u.x + Math.cos(ang) * d, ny = u.y + Math.sin(ang) * d;
+        spawnBoltEffect(u.x, u.y, nx, ny, u.color, 0.25);
+        u.x = nx; u.y = ny; resolveArenaCollisions(u);
+        const rad = ab.radius || 58;
+        spawnRingEffect(u.x, u.y, u.color, rad, 0.42, ab.fxIcon || null);
+        for (const en of battle.units) {
+          if (en.alive && areHostile(u, en) && dist(u, en) <= rad + HERO_RADIUS) {
+            if (ab.dmg) applyDamage(u, en, ab.dmg, { meleeHit: true });
+            if (ab.effect) applyStatus(en, ab.effect, ab.dur, u);
+          }
+        }
+        playSfx("hit");
+      } else if (ab.type === "blinkStrike" && target && target.alive) {
+        const behindX = target.x + Math.cos(ang) * 36, behindY = target.y + Math.sin(ang) * 36;
+        spawnBoltEffect(u.x, u.y, behindX, behindY, "#c084fc", 0.25);
+        u.x = behindX; u.y = behindY; resolveArenaCollisions(u);
+        if (ab.fxIcon) spawnIconBurst(target.x, target.y, ab.fxIcon, 26, 0.4);
+        triggerElementalCombos(u, target, ab);
+        applyDamage(u, target, ab.dmg, { meleeHit: true });
+        if (ab.effect) applyStatus(target, ab.effect, ab.dur, u);
+        playSfx("hit");
+      } else if (ab.type === "grappleEnemy" && target && target.alive) {
+        spawnBoltEffect(u.x, u.y, target.x, target.y, "#fb923c", 0.35);
+        spawnIconBurst(target.x, target.y, "⚓", 28, 0.45);
+        const pullX = u.x + Math.cos(ang) * (HERO_RADIUS * 2.2);
+        const pullY = u.y + Math.sin(ang) * (HERO_RADIUS * 2.2);
+        target.x = pullX; target.y = pullY; resolveArenaCollisions(target);
+        applyDamage(u, target, ab.dmg || 14);
+        addLog(`⚓ Манко притягивает ${target.name} крюком-кошкой!`, "log-combo");
+        playSfx("hit");
+      } else if (ab.type === "chainLightning" && target && target.alive) {
+        spawnBoltEffect(u.x, u.y, target.x, target.y, "#7dd3fc", 0.32);
+        spawnIconBurst(target.x, target.y, "🌩️", 28, 0.45);
+        applyDamage(u, target, u.atkDmg);
+        const next = battle.units
+          .filter(en => en.alive && en.uid !== target.uid && areHostile(u, en))
+          .sort((a, b) => dist(a, target) - dist(b, target))[0];
+        if (next) {
+          spawnBoltEffect(target.x, target.y, next.x, next.y, "#fde047", 0.35);
+          spawnIconBurst(next.x, next.y, "🌩️", 24, 0.42);
+          applyDamage(u, next, Math.round(u.atkDmg * 0.8), { label: "🌩️ 80%" });
+          addLog(`🌩️ Цепная молния Бонампака бьёт ${target.name} и ${next.name} (80%)!`, "log-combo");
+        }
+        playSfx("combo");
+      } else if (ab.type === "pingPong" && target && target.alive) {
+        u.x = target.x - Math.cos(ang) * (HERO_RADIUS * 1.4);
+        u.y = target.y - Math.sin(ang) * (HERO_RADIUS * 1.4);
+        resolveArenaCollisions(u);
+        applyDamage(u, target, ab.dmg, { meleeHit: true, label: "🏓" });
+        spawnIconBurst(target.x, target.y, "🏓", 28, 0.35);
+        u.pingPong = { timer: ab.dur, stepTimer: 0.35, dmg: ab.dmg * 0.9, lastUid: target.uid };
+        addLog(`🏓 Уайна начинает Пинг-понг на ${ab.dur}с!`, "log-combo");
+        playSfx("hit");
+      } else if (ab.type === "throwEnemy" && target && target.alive) {
+        const second = battle.units
+          .filter(en => en.alive && en.uid !== target.uid && en.uid !== u.uid)
+          .sort((a, b) => dist(a, target) - dist(b, target))[0];
+        spawnIconBurst(target.x, target.y, "☄️", 30, 0.45);
+        applyDamage(u, target, u.atkDmg, { meleeHit: true, label: "☄️" });
+        if (second) {
+          const a2 = Math.atan2(second.y - u.y, second.x - u.x);
+          target.x = clamp(second.x - Math.cos(a2) * (HERO_RADIUS * 1.8), 30, W - 30);
+          target.y = clamp(second.y - Math.sin(a2) * (HERO_RADIUS * 1.8), 30, H - 30);
+          resolveArenaCollisions(target);
+          spawnBoltEffect(u.x, u.y, second.x, second.y, "#facc15", 0.35);
+          applyDamage(u, second, u.atkDmg, { meleeHit: true, label: "☄️" });
+          addLog(`☄️ Тулум швыряет ${target.name} в ${second.name}!`, "log-combo");
+        }
+        playSfx("combo");
+      } else if (ab.type === "telekinesis" && target && target.alive) {
+        u.telekinesisHoldUid = target.uid;
+        target.statuses.telekinesis = { dur: ab.dur, holderUid: u.uid };
+        target.casting = null; target.windup = null;
+        u.casting = null; u.windup = null;
+        spawnRingEffect(target.x, target.y, "#38bdf8", 54, 0.45, "✨");
+        addLog(`✨ Килья захватывает ${target.name} телекинезом на ${ab.dur}с (двигайте ЛКМ)!`, "log-combo");
+        playSfx("heal");
+      } else if (ab.type === "targetUnitAny" && target && target.alive) {
+        if (ab.fxIcon) spawnIconBurst(target.x, target.y, ab.fxIcon, 30, 0.48);
+        if (ab.effect) applyStatus(target, ab.effect, ab.dur, u);
+        playSfx("combo");
+      } else if (ab.type === "targetEnemy" && target && target.alive) {
+        if (ab.id === "bona_bolt") spawnBoltEffect(u.x, u.y, target.x, target.y, "#fde047", 0.3);
+        if (ab.fxIcon) spawnIconBurst(target.x, target.y, ab.fxIcon, 28, 0.45);
+        if (ab.interrupt && target.casting) { target.casting = null; spawnText(target.x, target.y - 12, "СБИТ КАСТ!", "#f43f5e", true); }
+        if (ab.stripShield && target.shield > 0) { target.shield = 0; spawnText(target.x, target.y - 10, "🛡️ СОРВАН!", "#c084fc"); }
+        if (ab.steal) {
+          if (u.ownerTeam === 0) {
+            const st = Math.min(ab.steal, battle.enemyRings); battle.enemyRings -= st; battle.rings += st;
+            addLog(`🤏 ${u.name} крадёт ${st} колец!`, "log-combo"); spawnText(u.x, u.y, `🤏 +${st}🪙`, "#facc15", true); playSfx("coin");
+          } else {
+            const st = Math.min(ab.steal, battle.rings); battle.rings -= st; battle.enemyRings += st;
+            addLog(`🤏 Враг ${u.name} украл у вас ${st} колец!`, "log-kill");
+          }
+        }
+        triggerElementalCombos(u, target, ab);
+        if (ab.dmg) applyDamage(u, target, ab.dmg, { meleeHit: ab.meleeHit });
+        if (ab.effect) applyStatus(target, ab.effect, ab.dur, u);
+        playSfx("hit");
+      } else if (ab.type === "targetAlly" && target && target.alive) {
+        if (ab.heal) {
+          let amount = ab.heal;
+          if (target.statuses.poison && !ab.cleanse) amount = Math.round(amount * 0.65);
+          if (ab.cleanse) { delete target.statuses.poison; delete target.statuses.burn; }
+          target.hp = Math.min(target.maxHp, target.hp + amount);
+          spawnText(target.x, target.y, `💖 +${amount}`, "#4ade80", true);
+          spawnRingEffect(target.x, target.y, "#4ade80", 42, 0.45, "💖");
+          addLog(`💖 ${u.name} лечит ${target.name} (+${amount} HP)`, "log-heal");
+        }
+        if (ab.shield) {
+          target.shield += ab.shield;
+          spawnText(target.x, target.y, `🛡️+${ab.shield}`, "#fde047", true);
+          spawnRingEffect(target.x, target.y, "#fde047", 45, 0.45, "🛡️");
+          addLog(`🛡️ ${u.name} даёт щит ${target.name}`, "log-heal");
+        }
+        playSfx("heal");
+      }
+
+      if (u.ownerTeam === 0) {
+        const abIndex = u.abilities.findIndex(a => a.id === ab.id);
+        emitPvPCmd({ kind: "cast", unitUid: u.uid, abIndex, targetId, tx: aimX, ty: aimY });
+      }
+      return true;
+    }
+
+    // =========================================================================
+    // 9. ИИ (ВРАЖЕСКИЙ ОТРЯД И АВТО-БОЙ СОЮЗНИКОВ)
+    // =========================================================================
+    function getVisibleEnemies(u) {
+      return battle.units.filter(e => e.alive && areHostile(u, e) && !isHiddenFrom(u, e));
+    }
+
+    function runUnitAI(u, dt) {
+      if (battle.isPvP && u.ownerTeam === 1) return;
+      if (!u.alive || u.statuses.stun || u.statuses.fear || u.statuses.telekinesis || u.telekinesisHoldUid || u.casting || u.windup || u.knockback) return;
+      if (u.ownerTeam === 0 && u.team === 0 && !u.statuses.madness && (!battle.allyAi || u.manualOrder)) return;
+
+      const enemies = getVisibleEnemies(u);
+      if (enemies.length === 0) return;
+
+      let target = null;
+      if (u.statuses.taunt) {
+        const t = getUnit(u.statuses.taunt.taunterId);
+        if (t && t.alive && areHostile(u, t)) target = t;
+      }
+      if (!target) {
+        target = u.charId === "sharu"
+          ? [...enemies].sort((a, b) => a.hp - b.hp)[0]
+          : [...enemies].sort((a, b) => dist(u, a) - dist(u, b))[0];
+      }
+
+      if (u.ownerTeam === 1) {
+        u.aiThinkTimer = (u.aiThinkTimer || 0) - dt;
+        if (u.aiThinkTimer > 0) { u.attackTargetId = target.uid; return; }
+      }
+
+      const allies = battle.units.filter(a => a.alive && !areHostile(u, a));
+      const injured = [...allies].filter(a => a.hp < a.maxHp * 0.72).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+
+      let casted = false;
+      for (const ab of u.abilities) {
+        if (!canUseAbility(u, ab) || ab.isDefaultAttack) continue;
+        if (ab.type === "targetAlly" && injured && dist(u, injured) <= ab.range) {
+          executeAbilityNow(u, ab, injured.uid, injured.x, injured.y); casted = true; break;
+        }
+        if (ab.type === "selfBuff" && ab.effect === "invisible" && dist(u, target) < 230) {
+          executeAbilityNow(u, ab, null, u.x, u.y); casted = true; break;
+        }
+        if (ab.type === "selfBuff" && ab.effect === "reflect" && battle.projectiles.some(pr => pr.team !== u.team && Math.hypot(pr.x - u.x, pr.y - u.y) < 160)) {
+          executeAbilityNow(u, ab, null, u.x, u.y); casted = true; break;
+        }
+        if (ab.type === "selfAoE" && enemies.some(e => dist(u, e) <= ab.radius) && (!ab.selfHpCost || u.hp > 40)) {
+          executeAbilityNow(u, ab, null, u.x, u.y); casted = true; break;
+        }
+        if (ab.type === "targetEnemy" || ab.type === "blinkStrike" || ab.type === "grappleEnemy" || ab.type === "chainLightning" || ab.type === "pingPong" || ab.type === "throwEnemy" || ab.type === "telekinesis" || ab.type === "targetUnitAny") {
+          const best = ab.effect === "mindControl" ? [...enemies].sort((a, b) => b.hp - a.hp)[0] : target;
+          if (best && dist(u, best) <= ab.range) {
+            executeAbilityNow(u, ab, best.uid, best.x, best.y); casted = true; break;
+          }
+        }
+        if (ab.type === "cone" && dist(u, target) <= ab.range - 10) {
+          executeAbilityNow(u, ab, target.uid, target.x, target.y); casted = true; break;
+        }
+        if ((ab.type === "line" || ab.type === "volley" || ab.type === "arrowHail") && dist(u, target) <= ab.range - 15 && hasLineOfSight(u.x, u.y, target.x, target.y)) {
+          executeAbilityNow(u, ab, target.uid, target.x, target.y); casted = true; break;
+        }
+        if (ab.type === "aoe" && dist(u, target) <= ab.range) {
+          executeAbilityNow(u, ab, target.uid, target.x, target.y); casted = true; break;
+        }
+        if ((ab.type === "dash" || ab.type === "leap") && dist(u, target) > 85 && dist(u, target) <= ab.range) {
+          executeAbilityNow(u, ab, target.uid, target.x, target.y); casted = true; break;
+        }
+      }
+      if (casted) { if (u.ownerTeam === 1) u.aiThinkTimer = 1.6 + Math.random() * 1.0; return; }
+      if (battle.altarReady && u.ownerTeam === 1 && dist(u, ALTAR) < 200 && dist(u, target) > 80) {
+        u.moveTarget = { x: ALTAR.x, y: ALTAR.y }; return;
+      }
+      u.attackTargetId = target.uid;
+    }
+
+    // =========================================================================
+    // 10. ГЛАВНЫЙ ЦИКЛ СИМУЛЯЦИИ
+    // =========================================================================
+    function moveUnitToward(u, gx, gy, dt) {
+      if (u.statuses.immobilize || u.statuses.stun || u.statuses.telekinesis) return;
+      const dx = gx - u.x, dy = gy - u.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 4) return;
+      let spd = u.speed;
+      if (u.statuses.freeze) spd *= 0.45;
+      if (u.speedBoostTimer > 0) spd *= 1.45;
+      let nx = dx / d, ny = dy / d;
+
+      for (const p of PILLARS) {
+        const pdx = u.x - p.x, pdy = u.y - p.y;
+        const pd = Math.hypot(pdx, pdy);
+        const avoidR = p.r + HERO_RADIUS + 20;
+        if (pd < avoidR && pd > 0.1) {
+          const push = (avoidR - pd) / avoidR;
+          const tx = -pdy / pd, ty = pdx / pd;
+          const sign = (tx * nx + ty * ny) >= 0 ? 1 : -1;
+          nx += (pdx / pd) * push * 1.1 + tx * sign * push * 1.3;
+          ny += (pdy / pd) * push * 1.1 + ty * sign * push * 1.3;
+        }
+      }
+      const nl = Math.hypot(nx, ny) || 1;
+      nx /= nl; ny /= nl;
+      u.x += nx * Math.min(d, spd * dt);
+      u.y += ny * Math.min(d, spd * dt);
+      u.facing = Math.atan2(ny, nx);
+      resolveArenaCollisions(u);
+    }
+
+    function stepBattle(dt) {
+      if (!battle || battle.paused || battle.over) return;
+      const sDt = dt * battle.speed;
+      battle.time += sDt;
+      if (battle.shake > 0) battle.shake = Math.max(0, battle.shake - sDt * 28);
+
+      const wasd = getWasdVector();
+
+      if (!battle.altarReady) {
+        battle.altarTimer -= sDt;
+        if (battle.altarTimer <= 0) {
+          battle.altarReady = true;
+          spawnRingEffect(ALTAR.x, ALTAR.y, "#facc15", 75, 0.6);
+          addLog("🪙 В центре арены зарядился Алтарь Колец (+75 🪙)!", "log-combo");
+        }
+      } else {
+        for (const u of battle.units) {
+          if (u.alive && dist(u, ALTAR) <= ALTAR.radius + 10) {
+            battle.altarReady = false; battle.altarTimer = ALTAR.cooldown;
+            if (u.ownerTeam === 0) {
+              battle.rings += 75; spawnText(ALTAR.x, ALTAR.y, "+75 🪙", "#facc15", true);
+              addLog(`🪙 ${u.name} захватил Алтарь (+75 колец)!`, "log-combo"); playSfx("coin");
+            } else {
+              battle.enemyRings += 75; spawnText(ALTAR.x, ALTAR.y, "ВРАГ +75 🪙", "#ef4444", true);
+              addLog(`🪙 Враг ${u.name} забрал Алтарь колец!`, "log-kill");
+            }
+            spawnParticles(ALTAR.x, ALTAR.y, "#facc15", 18, 120); break;
+          }
+        }
+      }
+
+      for (const u of battle.units) {
+        if (!u.alive) continue;
+
+        if (u.blockCd > 0) u.blockCd = Math.max(0, u.blockCd - sDt);
+        if (u.blockTapTimer > 0) {
+          u.blockTapTimer = Math.max(0, u.blockTapTimer - sDt);
+          if (u.blockTapTimer <= 0 && !u.blockHoldMode) u.blocking = false;
+        }
+        if (u.uid === battle.selectedUid && u.canBlock) {
+          if (rmbHeld && u.blockCd <= 0) {
+            u.blocking = true;
+            u.blockHoldMode = true;
+          } else if (!rmbHeld && u.blockHoldMode) {
+            u.blocking = false;
+            u.blockHoldMode = false;
+            u.blockHitsTaken = 0;
+          }
+        } else if (!battle.isPvP || u.ownerTeam === 0) {
+          u.blocking = false;
+          u.blockHoldMode = false;
+          u.blockHitsTaken = 0;
+        }
+
+        const cdRate = u.statuses.shock ? 0.6 : 1.0;
+        for (const k of Object.keys(u.cds)) {
+          if (u.cds[k] > 0) u.cds[k] = Math.max(0, u.cds[k] - sDt * cdRate);
+        }
+        if (u.atkTimer > 0) u.atkTimer = Math.max(0, u.atkTimer - sDt * (u.statuses.freeze ? 0.6 : 1.0));
+        if (u.speedBoostTimer > 0) u.speedBoostTimer = Math.max(0, u.speedBoostTimer - sDt);
+
+        if (u.pingPong) {
+          u.pingPong.timer -= sDt;
+          u.pingPong.stepTimer -= sDt;
+          if (u.pingPong.stepTimer <= 0) {
+            u.pingPong.stepTimer = 0.35;
+            const hopRadius = HERO_RADIUS * 4;
+            const candidates = battle.units.filter(e => e.alive && e.uid !== u.pingPong.lastUid && areHostile(u, e) && dist(u, e) <= hopRadius);
+            if (candidates.length > 0) {
+              const next = candidates[Math.floor(Math.random() * candidates.length)];
+              u.x = next.x; u.y = next.y; resolveArenaCollisions(u);
+              const hitDmg = Math.max(2, Math.round(u.pingPong.dmg));
+              applyDamage(u, next, hitDmg, { meleeHit: true, label: "🏓" });
+              spawnIconBurst(next.x, next.y, "🏓", 24, 0.3);
+              u.pingPong.dmg *= 0.9;
+              u.pingPong.lastUid = next.uid;
+              playSfx("hit");
+            }
+          }
+          if (u.pingPong.timer <= 0) u.pingPong = null;
+        }
+
+        for (const [k, st] of Object.entries(u.statuses)) {
+          st.dur -= sDt;
+          if (k === "burn" || k === "poison") {
+            st.tickTimer -= sDt;
+            if (st.tickTimer <= 0) {
+              st.tickTimer = 1.0;
+              const src = getUnit(st.sourceId);
+              applyDamage(src, u, k === "burn" ? 5 : 4, { ignoreArmor: true, isDoT: true });
+              spawnParticles(u.x, u.y, STATUS_META[k].color, 4, 45);
+            }
+          } else if (k === "berserkRage") {
+            st.tickTimer -= sDt;
+            if (st.tickTimer <= 0) {
+              st.tickTimer = 0.8;
+              u.hp = Math.max(1, u.hp - 18);
+              spawnText(u.x, u.y - 10, "-18 HP", "#ef4444");
+              for (const other of battle.units) {
+                if (other.alive && other.uid !== u.uid && dist(u, other) <= HERO_RADIUS * 2.2) {
+                  applyDamage(u, other, 12, { meleeHit: true, friendlyFire: other.team === u.team, label: "🤬" });
+                }
+              }
+            }
+          }
+          if (st.dur <= 0) {
+            delete u.statuses[k];
+            if (k === "mindControl") {
+              u.team = u.ownerTeam; u.attackTargetId = null;
+              addLog(`👁️ ${u.name} освободился от подчинения`);
+            }
+            if (k === "madness") {
+              u.attackTargetId = null;
+              addLog(`😱 Безумие ${u.name} прошло`);
+            }
+            if (k === "telekinesis") {
+              const holder = getUnit(st.holderUid);
+              if (holder && holder.telekinesisHoldUid === u.uid) holder.telekinesisHoldUid = null;
+            }
+          }
+        }
+        if (!u.alive) continue;
+
+        if (u.statuses.telekinesis) continue;
+
+        if (u.knockback) {
+          u.x += u.knockback.vx * sDt; u.y += u.knockback.vy * sDt;
+          u.knockback.timer -= sDt;
+          resolveArenaCollisions(u, true, u.knockback.attacker);
+          if (u.knockback.timer <= 0) u.knockback = null;
+          continue;
+        }
+
+        if (u.windup) {
+          u.windup.timer -= sDt;
+          if (u.windup.timer <= 0) {
+            const wu = u.windup;
+            u.windup = null;
+            if (wu.kind === "ability") {
+              executeAbilityNow(u, wu.ab, wu.targetId, wu.tx, wu.ty, true);
+            } else {
+              const tgt = getUnit(wu.targetId);
+              if (tgt && tgt.alive && dist(u, tgt) <= u.range + 22) {
+                applyDamage(u, tgt, u.atkDmg, { meleeHit: true, friendlyFire: !areHostile(u, tgt) });
+                spawnConeEffect(u.x, u.y, u.facing, 0.85, u.range + 8, "#f8fafc", 0.16);
+                playSfx("hit");
+              }
+            }
+          }
+          continue;
+        }
+
+        if (u.casting) {
+          u.casting.timer -= sDt;
+          if (u.casting.timer <= 0) {
+            const c = u.casting; u.casting = null; u._castFinished = true;
+            executeAbilityNow(u, c.ab, c.targetId, c.tx, c.ty);
+          }
+          continue;
+        }
+
+        if (u.statuses.stun) continue;
+
+        if (u.statuses.fear) {
+          const threats = battle.units.filter(e => e.alive && e.team !== u.team);
+          if (threats.length > 0) {
+            const nearest = threats.sort((a, b) => dist(u, a) - dist(u, b))[0];
+            const awayX = u.x + (u.x - nearest.x);
+            const awayY = u.y + (u.y - nearest.y);
+            moveUnitToward(u, awayX, awayY, sDt);
+          }
+          continue;
+        }
+
+        if (u.uid === battle.selectedUid && u.team === 0 && wasd.active) {
+          u.moveTarget = null; u.attackTargetId = null; u.queuedCast = null; u.manualOrder = true;
+          if (!u.statuses.immobilize) {
+            let spd = u.speed;
+            if (u.statuses.freeze) spd *= 0.45;
+            if (u.speedBoostTimer > 0) spd *= 1.45;
+            u.x += wasd.x * spd * sDt; u.y += wasd.y * spd * sDt;
+            u.facing = Math.atan2(wasd.y, wasd.x);
+            resolveArenaCollisions(u);
+          }
+          continue;
+        }
+
+        if (u.queuedCast) {
+          const qc = u.queuedCast;
+          const ab = u.abilities[qc.abIndex];
+          const tgt = qc.targetId ? getUnit(qc.targetId) : null;
+          const gx = tgt ? tgt.x : qc.tx, gy = tgt ? tgt.y : qc.ty;
+          if ((ab.type === "targetEnemy" || ab.type === "targetAlly" || ab.type === "blinkStrike" || ab.type === "grappleEnemy" || ab.type === "chainLightning" || ab.type === "pingPong" || ab.type === "throwEnemy" || ab.type === "telekinesis" || ab.type === "targetUnitAny") && (!tgt || !tgt.alive)) {
+            u.queuedCast = null;
+          } else {
+            const needRange = (ab.type === "selfBuff" || ab.type === "selfAoE") ? 9999 : (ab.range - 6);
+            const d = Math.hypot(gx - u.x, gy - u.y);
+            const losOk = (ab.type === "line" || ab.type === "volley" || ab.type === "arrowHail") ? hasLineOfSight(u.x, u.y, gx, gy) : true;
+            if (d <= needRange && losOk) {
+              if (canUseAbility(u, ab)) {
+                executeAbilityNow(u, ab, qc.targetId, gx, gy);
+                u.queuedCast = null; u.manualOrder = false;
+              } else u.queuedCast = null;
+            } else {
+              moveUnitToward(u, gx, gy, sDt); continue;
+            }
+          }
+        }
+
+        runUnitAI(u, sDt);
+
+        if (u.moveTarget) {
+          if (Math.hypot(u.moveTarget.x - u.x, u.moveTarget.y - u.y) <= 6) {
+            u.moveTarget = null; u.manualOrder = false;
+          } else {
+            moveUnitToward(u, u.moveTarget.x, u.moveTarget.y, sDt); continue;
+          }
+        }
+
+        if (u.attackTargetId) {
+          const tgt = getUnit(u.attackTargetId);
+          if (!tgt || !tgt.alive || !areHostile(u, tgt) || isHiddenFrom(u, tgt)) {
+            u.attackTargetId = null; u.manualOrder = false;
+          } else {
+            const d = dist(u, tgt);
+            const los = u.isMelee || hasLineOfSight(u.x, u.y, tgt.x, tgt.y);
+            if (d <= u.range && los) {
+              u.facing = Math.atan2(tgt.y - u.y, tgt.x - u.x);
+              if (u.atkTimer <= 0) {
+                u.atkTimer = u.atkCd;
+                if (u.isMelee) {
+                  u.windup = { timer: MELEE_WINDUP, kind: "auto", targetId: tgt.uid };
+                } else {
+                  const consumeInvis = !!u.statuses.invisible;
+                  if (consumeInvis) delete u.statuses.invisible;
+                  battle.projectiles.push({
+                    x: u.x + Math.cos(u.facing) * (HERO_RADIUS + 4), y: u.y + Math.sin(u.facing) * (HERO_RADIUS + 4),
+                    vx: Math.cos(u.facing) * u.projSpeed, vy: Math.sin(u.facing) * u.projSpeed,
+                    team: u.team, attacker: u, ab: null, dmg: u.atkDmg, rangeLeft: u.range + 45,
+                    color: u.projColor, emoji: u.projEmoji, angleOffset: u.projAngleOffset,
+                    spin: u.projSpin, spinAngle: 0, fromInvis: consumeInvis
+                  });
+                  playSfx("shoot");
+                }
+              }
+            } else {
+              moveUnitToward(u, tgt.x, tgt.y, sDt);
+            }
+          }
+        }
+      }
+
+      for (let i = 0; i < battle.units.length; i++) {
+        const a = battle.units[i]; if (!a.alive) continue;
+        for (let j = i + 1; j < battle.units.length; j++) {
+          const b = battle.units[j]; if (!b.alive) continue;
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+          const minD = HERO_RADIUS * 2.05;
+          if (d < minD && d > 0.01) {
+            const push = (minD - d) * 0.45, nx = dx / d, ny = dy / d;
+            a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+            resolveArenaCollisions(a); resolveArenaCollisions(b);
+          }
+        }
+      }
+
+      for (let i = battle.projectiles.length - 1; i >= 0; i--) {
+        const pr = battle.projectiles[i];
+        const step = Math.hypot(pr.vx * sDt, pr.vy * sDt);
+        pr.x += pr.vx * sDt; pr.y += pr.vy * sDt; pr.rangeLeft -= step;
+        if (pr.spin) pr.spinAngle = (pr.spinAngle || 0) + sDt * 12;
+
+        if (pr.trailEmoji && Math.random() < 0.35) {
+          battle.particles.push({ x: pr.x, y: pr.y, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20, color: pr.color, r: 2.5, life: 0.22, maxLife: 0.22 });
+        }
+
+        let remove = pr.rangeLeft <= 0 || pr.x < 10 || pr.x > W - 10 || pr.y < 10 || pr.y > H - 10;
+        if (!remove) {
+          for (const p of PILLARS) {
+            if (Math.hypot(pr.x - p.x, pr.y - p.y) <= p.r + 3) { spawnParticles(pr.x, pr.y, "#cbd5e1", 6, 70); remove = true; break; }
+          }
+        }
+        if (!remove) {
+          for (const u of battle.units) {
+            if (!u.alive || !areHostile(pr.attacker || { team: pr.team, statuses: {} }, u)) continue;
+            if (Math.hypot(pr.x - u.x, pr.y - u.y) <= HERO_RADIUS + 4) {
+              if (u.statuses.reflect) {
+                const origAttacker = pr.attacker;
+                pr.team = u.team; pr.attacker = u;
+                const spd = Math.hypot(pr.vx, pr.vy) * 1.2;
+                let angBack = Math.atan2(-pr.vy, -pr.vx);
+                if (origAttacker && origAttacker.alive) angBack = Math.atan2(origAttacker.y - u.y, origAttacker.x - u.x);
+                pr.vx = Math.cos(angBack) * spd; pr.vy = Math.sin(angBack) * spd; pr.rangeLeft = 360; pr.color = "#facc15";
+                spawnRingEffect(u.x, u.y, "#facc15", 42, 0.25, "🔨");
+                spawnText(u.x, u.y - 12, "🔨 ОТРАЖЕНО!", "#facc15", true);
+                addLog(`🔨 ${u.name} отбивает снаряд молотом обратно во врага!`, "log-combo");
+                playSfx("combo"); break;
+              }
+              if (u.blocking && u.blockCd <= 0 && tryBlockHit(u, pr.attacker, false, pr.dmg || (pr.ab ? pr.ab.dmg : 12), pr)) {
+                remove = true; break;
+              }
+              if (pr.ab) {
+                triggerElementalCombos(pr.attacker, u, pr.ab);
+                applyDamage(pr.attacker, u, pr.dmg || pr.ab.dmg, { sniperShot: pr.ab.sniperShot, ignoreArmor: pr.ab.pierceArmor, fromInvis: pr.fromInvis, sourceObj: pr });
+                if (pr.ab.effect) applyStatus(u, pr.ab.effect, pr.ab.dur, pr.attacker);
+              } else {
+                applyDamage(pr.attacker, u, pr.dmg, { fromInvis: pr.fromInvis, sourceObj: pr });
+              }
+              if (pr.splashRadius) {
+                for (const nb of battle.units) {
+                  if (nb.alive && nb.uid !== u.uid && areHostile(pr.attacker, nb) && dist(nb, u) <= pr.splashRadius) {
+                    applyDamage(pr.attacker, nb, Math.max(2, Math.round((pr.dmg || 10) * 0.65)), { sourceObj: pr });
+                  }
+                }
+              }
+              playSfx("hit"); remove = true; break;
+            }
+          }
+        }
+        if (remove) battle.projectiles.splice(i, 1);
+      }
+
+      for (let i = battle.particles.length - 1; i >= 0; i--) {
+        const p = battle.particles[i];
+        p.x += p.vx * sDt; p.y += p.vy * sDt; p.vx *= 0.94; p.vy *= 0.94; p.life -= sDt;
+        if (p.life <= 0) battle.particles.splice(i, 1);
+      }
+      for (let i = battle.effects.length - 1; i >= 0; i--) {
+        battle.effects[i].life -= sDt;
+        if (battle.effects[i].life <= 0) battle.effects.splice(i, 1);
+      }
+      for (let i = battle.texts.length - 1; i >= 0; i--) {
+        const t = battle.texts[i]; t.y -= 28 * sDt; t.life -= sDt;
+        if (t.life <= 0) battle.texts.splice(i, 1);
+      }
+    }
+
+    function checkBattleEnd() {
+      if (!battle || battle.over) return;
+      const alive0 = battle.units.filter(u => u.ownerTeam === 0 && u.alive).length;
+      const alive1 = battle.units.filter(u => u.ownerTeam === 1 && u.alive).length;
+      if (alive0 === 0 || alive1 === 0) {
+        battle.over = true; battle.paused = true; keysDown.clear(); rmbHeld = false;
+        stopBattleMusic();
+        const win = alive1 === 0;
+        document.getElementById("result-title").textContent = win ? "🏆 ПОБЕДА!" : "💀 ПОРАЖЕНИЕ";
+        document.getElementById("result-subtitle").textContent = win
+          ? "Ваш отряд сокрушил соперника на арене!"
+          : "Вражеский отряд оказался сильнее. Попробуйте другую связку или комбо!";
+        document.getElementById("result-stats").innerHTML = `
+          <div>Время боя: <strong>${battle.time.toFixed(1)} сек</strong></div>
+          <div>Выполнено комбо: <strong>${battle.stats.combos}</strong></div>
+          <div>Нанесено урона: <strong>${battle.stats.dmgDealt}</strong></div>
+          <div>Осталось колец: <strong>🪙 ${battle.rings}</strong></div>
+        `;
+        document.getElementById("result-modal").classList.add("open");
+        if (typeof window.onPvPMatchEnd === "function" && window.PVP_CONFIG.active) {
+          window.onPvPMatchEnd({ win, time: battle.time, combos: battle.stats.combos, dmgDealt: battle.stats.dmgDealt });
+        }
+      }
+    }
+
+    // =========================================================================
+    // 11. ОТРИСОВКА 2D АРЕНЫ
+    // =========================================================================
+    const canvas = document.getElementById("arena-canvas");
+    const ctx = canvas.getContext("2d");
+
+    function drawArena() {
+      if (!battle) return;
+      ctx.save();
+      if (battle.shake > 0.2) ctx.translate((Math.random() - 0.5) * battle.shake, (Math.random() - 0.5) * battle.shake);
+
+      if (arenaBg.complete && arenaBg.naturalWidth > 0) {
+        ctx.drawImage(arenaBg, 0, 0, W, H);
+      } else {
+        const grad = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.65);
+        grad.addColorStop(0, "#1c2230"); grad.addColorStop(1, "#0f131b");
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+      }
+
+      ctx.save();
+      if (battle.altarReady) {
+        ctx.beginPath(); ctx.arc(ALTAR.x, ALTAR.y, ALTAR.radius + 4, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(250, 204, 21, 0.22)"; ctx.fill();
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3; ctx.stroke();
+      } else {
+        const pct = 1 - clamp(battle.altarTimer / ALTAR.cooldown, 0, 1);
+        ctx.beginPath(); ctx.arc(ALTAR.x, ALTAR.y, ALTAR.radius - 3, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.85)"; ctx.lineWidth = 3.5; ctx.stroke();
+      }
+      ctx.font = "bold 12px system-ui"; ctx.textAlign = "center";
+      ctx.strokeStyle = "#09090b"; ctx.lineWidth = 3.5;
+      const altarTxt = battle.altarReady ? "🪙 +75" : `Алтарь ${Math.ceil(battle.altarTimer)}с`;
+      ctx.strokeText(altarTxt, ALTAR.x, ALTAR.y + 4);
+      ctx.fillStyle = battle.altarReady ? "#fde047" : "#f8fafc";
+      ctx.fillText(altarTxt, ALTAR.x, ALTAR.y + 4);
+      ctx.restore();
+
+      for (const u of battle.units) {
+        if (!u.alive || u.ownerTeam !== 0) continue;
+        if (u.moveTarget) {
+          ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = "rgba(56, 189, 248, 0.65)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(u.moveTarget.x, u.moveTarget.y); ctx.stroke();
+          ctx.beginPath(); ctx.arc(u.moveTarget.x, u.moveTarget.y, 6, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+        if (u.queuedCast) {
+          const qc = u.queuedCast, ab = u.abilities[qc.abIndex], t = qc.targetId ? getUnit(qc.targetId) : null;
+          const tx = t ? t.x : qc.tx, ty = t ? t.y : qc.ty;
+          ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "rgba(250, 204, 21, 0.85)"; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.beginPath(); ctx.arc(tx, ty, ab.radius || 18, 0, Math.PI * 2); ctx.fillStyle = "rgba(250, 204, 21, 0.10)"; ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+      }
+
+      const sel = getSelectedUnit();
+      if (sel && sel.alive && battle.armedAbIndex !== null) drawAbilityPreview(sel, sel.abilities[battle.armedAbIndex]);
+
+      for (const ef of battle.effects) {
+        const a = clamp(ef.life / ef.maxLife, 0, 1);
+        ctx.save(); ctx.globalAlpha = a;
+        if (ef.kind === "ring") {
+          const r = ef.maxR * (1 - a * 0.45);
+          ctx.beginPath(); ctx.arc(ef.x, ef.y, r, 0, Math.PI * 2); ctx.fillStyle = ef.color + "26"; ctx.fill();
+          ctx.strokeStyle = ef.color; ctx.lineWidth = 3; ctx.stroke();
+          if (ef.icon) {
+            ctx.font = `${Math.round(Math.min(44, Math.max(22, ef.maxR * 0.45)))}px system-ui`;
+            ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ef.icon, ef.x, ef.y);
+          }
+        } else if (ef.kind === "cone") {
+          ctx.beginPath(); ctx.moveTo(ef.x, ef.y); ctx.arc(ef.x, ef.y, ef.range, ef.angle - ef.spread * 0.5, ef.angle + ef.spread * 0.5); ctx.closePath();
+          ctx.fillStyle = ef.color + "44"; ctx.fill(); ctx.strokeStyle = ef.color; ctx.lineWidth = 2; ctx.stroke();
+          if (ef.icon) {
+            ctx.translate(ef.x + Math.cos(ef.angle) * (ef.range * 0.6), ef.y + Math.sin(ef.angle) * (ef.range * 0.6));
+            ctx.rotate(ef.angle); ctx.font = "28px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ef.icon, 0, 0);
+          }
+        } else if (ef.kind === "bolt") {
+          ctx.strokeStyle = ef.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ef.x1, ef.y1);
+          ctx.lineTo((ef.x1 + ef.x2) / 2 + (Math.random() - 0.5) * 18, (ef.y1 + ef.y2) / 2 + (Math.random() - 0.5) * 18);
+          ctx.lineTo(ef.x2, ef.y2); ctx.stroke();
+        } else if (ef.kind === "icon") {
+          ctx.font = `${ef.size}px system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(ef.icon, ef.x, ef.y - (1 - a) * 14);
+        }
+        ctx.restore();
+      }
+
+      for (const pr of battle.projectiles) {
+        ctx.save();
+        const ang = Math.atan2(pr.vy, pr.vx);
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(pr.spin ? (pr.spinAngle || 0) : (ang + (pr.angleOffset || 0)));
+        if (pr.trailEmoji) {
+          ctx.save(); ctx.rotate(-(pr.spin ? (pr.spinAngle || 0) : (ang + (pr.angleOffset || 0))));
+          ctx.font = "14px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = 0.8;
+          ctx.fillText(pr.trailEmoji, -Math.cos(ang) * 12, -Math.sin(ang) * 12); ctx.restore();
+        }
+        ctx.font = (pr.emoji === "➳" || pr.emoji === "➸") ? "bold 24px system-ui" : "20px system-ui";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.shadowColor = pr.color; ctx.shadowBlur = 8;
+        ctx.fillStyle = pr.color; ctx.fillText(pr.emoji || "➳", 0, 1); ctx.restore();
+      }
+
+      for (const u of battle.units) {
+        if (!u.alive || (u.ownerTeam === 1 && u.statuses.invisible)) continue;
+        drawUnit(u);
+      }
+
+      for (const p of battle.particles) {
+        ctx.save(); ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1); ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      for (const t of battle.texts) {
+        ctx.save(); ctx.globalAlpha = clamp(t.life / t.maxLife, 0, 1);
+        ctx.font = t.big ? "900 15px system-ui" : "800 12px system-ui"; ctx.textAlign = "center";
+        ctx.strokeStyle = "#09090b"; ctx.lineWidth = 3.5; ctx.strokeText(t.text, t.x, t.y);
+        ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); ctx.restore();
+      }
+      if (battle.paused && !battle.over) {
+        ctx.strokeStyle = "rgba(96, 165, 250, 0.35)"; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8);
+      }
+      ctx.restore();
+    }
+
+    function drawUnit(u) {
+      ctx.save();
+      if (u.statuses.invisible) ctx.globalAlpha = 0.45;
+      const isSel = u.uid === battle.selectedUid;
+      const isAlly = u.team === 0;
+
+      if (u.statuses.telekinesis) {
+        ctx.beginPath();
+        ctx.arc(u.x, u.y, HERO_RADIUS + 14, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(56, 189, 248, 0.24)";
+        ctx.fill();
+        ctx.strokeStyle = "#7dd3fc";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      if (isSel && u.canBlock && hasBlockableThreat(u)) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 11, 0, Math.PI * 2);
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+      }
+
+      if (u.blocking && u.blockCd <= 0) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 9, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(248, 250, 252, 0.14)"; ctx.fill();
+        ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 3; ctx.stroke();
+      }
+
+      if (isSel) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 6, 0, Math.PI * 2);
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.5; ctx.stroke();
+      }
+      if (u.statuses.reflect) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 10, 0, Math.PI * 2);
+        ctx.strokeStyle = "#facc15"; ctx.setLineDash([6, 4]); ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (u.statuses.mindControl) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 9, 0, Math.PI * 2); ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 3; ctx.stroke();
+      } else if (u.statuses.madness) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 9, 0, Math.PI * 2); ctx.strokeStyle = "#ec4899"; ctx.lineWidth = 3; ctx.stroke();
+      } else if (u.statuses.freeze) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 4, 0, Math.PI * 2); ctx.fillStyle = "rgba(56, 189, 248, 0.28)"; ctx.fill();
+      } else if (u.statuses.burn) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 4, 0, Math.PI * 2); ctx.fillStyle = "rgba(249, 115, 22, 0.28)"; ctx.fill();
+      } else if (u.statuses.poison) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 4, 0, Math.PI * 2); ctx.fillStyle = "rgba(132, 204, 22, 0.25)"; ctx.fill();
+      }
+
+      ctx.beginPath(); ctx.arc(u.x + 2, u.y + 4, HERO_RADIUS, 0, Math.PI * 2); ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = isAlly ? "#172554" : "#3b0a0a"; ctx.fill();
+      ctx.strokeStyle = isAlly ? "#38bdf8" : "#ef4444"; ctx.lineWidth = 3; ctx.stroke();
+
+      if (u.shield > 0) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 3, 0, Math.PI * 2); ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.5; ctx.stroke();
+      }
+
+      const iconImg = loadedIcons[u.name];
+      if (iconImg && iconImg.complete && iconImg.naturalWidth > 0) {
+        ctx.save(); ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS - 2, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(iconImg, u.x - HERO_RADIUS, u.y - HERO_RADIUS, HERO_RADIUS * 2, HERO_RADIUS * 2); ctx.restore();
+      } else {
+        ctx.font = "16px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(u.icon, u.x, u.y + 1);
+      }
+
+      if (u.windup) {
+        ctx.font = "900 22px system-ui"; ctx.textAlign = "center";
+        ctx.fillText("❗", u.x, u.y - HERO_RADIUS - 22);
+      }
+
+      ctx.font = "700 10.5px system-ui"; ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#09090b"; ctx.lineWidth = 2.5;
+      ctx.strokeText(u.name, u.x, u.y + HERO_RADIUS + 11); ctx.fillText(u.name, u.x, u.y + HERO_RADIUS + 11);
+
+      const bw = 38, bh = 5, bx = u.x - bw / 2, by = u.y - HERO_RADIUS - 11;
+      ctx.fillStyle = "#09090b"; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      const hpPct = u.hp / u.maxHp;
+      ctx.fillStyle = hpPct > 0.55 ? "#22c55e" : hpPct > 0.28 ? "#eab308" : "#ef4444";
+      ctx.fillRect(bx, by, bw * hpPct, bh);
+      if (u.shield > 0) { ctx.fillStyle = "#fde047"; ctx.fillRect(bx, by, bw * Math.min(1, u.shield / u.maxHp), 2); }
+
+      const stKeys = Object.keys(u.statuses);
+      if (stKeys.length > 0 && !u.windup) {
+        ctx.font = "11px system-ui";
+        ctx.fillText(stKeys.map(k => STATUS_META[k]?.icon || "").join(""), u.x, by - 8);
+      }
+      if (u.casting) {
+        ctx.fillStyle = "#09090b"; ctx.fillRect(bx, by - 8, bw, 4);
+        ctx.fillStyle = "#a855f7"; ctx.fillRect(bx, by - 8, bw * (1 - u.casting.timer / u.casting.total), 4);
+      }
+      ctx.restore();
+    }
+
+    function drawAbilityPreview(u, ab) {
+      ctx.save();
+      const ang = Math.atan2(mouse.y - u.y, mouse.x - u.x);
+      if (ab.range) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, ab.range, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.28)"; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (ab.type === "selfAoE") {
+        ctx.beginPath(); ctx.arc(u.x, u.y, ab.radius, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(250, 204, 21, 0.16)"; ctx.fill(); ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2; ctx.stroke();
+      } else if (ab.type === "cone") {
+        ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.arc(u.x, u.y, ab.range, ang - ab.angle * 0.5, ang + ab.angle * 0.5); ctx.closePath();
+        ctx.fillStyle = "rgba(250, 204, 21, 0.18)"; ctx.fill(); ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2; ctx.stroke();
+      } else if (ab.type === "line" || ab.type === "volley" || ab.type === "arrowHail") {
+        const angles = ab.type === "volley" ? [ang - 0.24, ang, ang + 0.24] : (ab.type === "arrowHail" ? [-5.5,-3.5,-1.5,1.5,3.5,5.5].map(k => ang + k * 0.065) : [ang]);
+        for (const a of angles) {
+          const rc = raycastPillar(u.x, u.y, u.x + Math.cos(a) * ab.range, u.y + Math.sin(a) * ab.range);
+          ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(rc.x, rc.y);
+          ctx.strokeStyle = rc.hit ? "rgba(239, 68, 68, 0.85)" : "rgba(250, 204, 21, 0.85)"; ctx.lineWidth = 2.5; ctx.stroke();
+        }
+      } else if (ab.type === "targetUnitAny") {
+        for (const t of battle.units) {
+          if (!t.alive || t.statuses.invisible) continue;
+          ctx.beginPath(); ctx.arc(t.x, t.y, HERO_RADIUS + 8, 0, Math.PI * 2);
+          ctx.strokeStyle = "#ec4899"; ctx.lineWidth = 2.5; ctx.stroke();
+        }
+      } else if (ab.type === "targetEnemy" || ab.type === "targetAlly" || ab.type === "blinkStrike" || ab.type === "grappleEnemy" || ab.type === "chainLightning" || ab.type === "pingPong" || ab.type === "throwEnemy" || ab.type === "telekinesis") {
+        const wantAlly = ab.type === "targetAlly";
+        for (const t of battle.units) {
+          if (!t.alive || (wantAlly && t.team !== u.team) || (!wantAlly && (t.team === u.team || t.statuses.invisible))) continue;
+          ctx.beginPath(); ctx.arc(t.x, t.y, HERO_RADIUS + 8, 0, Math.PI * 2);
+          ctx.strokeStyle = wantAlly ? "#22c55e" : "#ef4444"; ctx.lineWidth = 2.5; ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 12. HUD И УПРАВЛЕНИЕ (горячие клавиши дока: 1..=)
+    // =========================================================================
+    function updatePauseUI() {
+      if (!battle) return;
+      const btn = document.getElementById("pause-btn");
+      const shell = document.getElementById("canvas-shell");
+      const banner = document.getElementById("pause-banner");
+      if (battle.paused) {
+        btn.textContent = "▶ Снять паузу (Пробел)"; btn.classList.add("is-paused");
+        shell.classList.add("paused-glow"); banner.classList.remove("hidden");
+        battleMusic.volume = 0.15;
+      } else {
+        btn.textContent = "⏸ Пауза (Пробел)"; btn.classList.remove("is-paused");
+        shell.classList.remove("paused-glow"); banner.classList.add("hidden");
+        battleMusic.volume = 0.4;
+      }
+    }
+
+    function updateBattleHUD() {
+      if (!battle) return;
+      document.getElementById("battle-rings-pill").textContent = `🪙 Кольца: ${battle.rings}`;
+      const a0 = battle.units.filter(u => u.ownerTeam === 0 && u.alive).length;
+      const a1 = battle.units.filter(u => u.ownerTeam === 1 && u.alive).length;
+      document.getElementById("battle-score-pill").textContent = `⚔️ Выжило: ${a0} vs ${a1}`;
+    }
+
+    function getDockSlots(u) {
+      const slots = [];
+      u.abilities.forEach((ab, idx) => {
+        slots.push({ kind: "ability", abIndex: idx, ab });
+      });
+      if (u.canBlock) {
+        slots.push({ kind: "block" });
+      }
+      if (u.charId !== "ljoke") {
+        slots.push({ kind: "potion" });
+      }
+      return slots.map((slot, i) => ({ ...slot, hotKey: HOTBAR_KEYS[i] || "" }));
+    }
+
+    function renderPartySidebar(forceRebuild = false) {
+      if (!battle) return;
+      const side = document.getElementById("party-sidebar");
+      const myUnits = battle.units.filter(u => u.ownerTeam === 0);
+      const selectedUnit = getSelectedUnit();
+      const madnessFlipped = !!(selectedUnit && selectedUnit.statuses.madness && selectedUnit.statuses.madness.sourceId && getUnit(selectedUnit.statuses.madness.sourceId)?.ownerTeam === 1);
+      const sig = myUnits.map(u => u.uid + ":" + u.charId).join(",");
+
+      if (forceRebuild || side.dataset.sig !== sig) {
+        side.innerHTML = ""; side.dataset.sig = sig;
+        myUnits.forEach((u, idx) => {
+          const card = document.createElement("div");
+          card.className = "party-card"; card.dataset.uid = u.uid;
+          card.innerHTML = `
+            <div class="party-card-top">
+              <div class="party-card-name"><span class="hero-avatar" style="width:24px; height:24px; border-color:${u.color}">${getCharacterIcon(u.name) ? `<img src="${getCharacterIcon(u.name)}" alt="${u.name}" class="unit-icon" onerror="this.replaceWith(document.createTextNode('${u.icon}'))">` : u.icon}</span><span>${u.name}</span></div>
+              <span class="key-hint">F${idx + 1}</span>
+            </div>
+            <div class="bar-wrap"><div class="bar-hp"></div><div class="bar-shield"></div></div>
+            <div class="party-card-meta"><span class="hp-txt"></span><span class="ord-txt"></span></div>
+            <div class="mini-statuses"></div>`;
+          card.onclick = () => selectHeroByIndex(idx);
+          side.appendChild(card);
+        });
+      }
+
+      const wasdActive = getWasdVector().active;
+      myUnits.forEach((u, idx) => {
+        const card = side.children[idx]; if (!card) return;
+        card.className = "party-card" + (u.uid === battle.selectedUid ? " selected" : "") + (u.alive ? "" : " dead");
+        const avatar = card.querySelector(".hero-avatar");
+        if (avatar) {
+          const shouldFlip = madnessFlipped && u.uid !== selectedUnit.uid;
+          avatar.classList.toggle("flipped-enemy", shouldFlip);
+        }
+        const hpPct = Math.round((u.hp / u.maxHp) * 100);
+        const hpBar = card.querySelector(".bar-hp");
+        hpBar.className = "bar-hp " + (hpPct <= 30 ? "low" : hpPct <= 58 ? "mid" : "");
+        hpBar.style.width = `${hpPct}%`;
+        card.querySelector(".bar-shield").style.width = u.shield > 0 ? `${Math.min(100, Math.round((u.shield / u.maxHp) * 100))}%` : "0%";
+        card.querySelector(".hp-txt").textContent = `💖 ${Math.ceil(u.hp)}/${u.maxHp}${u.shield > 0 ? ` (+${Math.ceil(u.shield)})` : ""}`;
+        const orderTxt = !u.alive ? "Пал" : (u.telekinesisHoldUid ? "✨ Держит" : u.blocking ? "🛡️ Блок" : (u.uid === battle.selectedUid && wasdActive && !battle.paused) ? "🎮 WASD" : u.windup ? "❗ Замах" : u.queuedCast ? "⚡ Приказ" : u.casting ? "⏳ Каст..." : u.moveTarget ? "🏃 Идёт" : u.attackTargetId ? "⚔️ Бой" : "Готов");
+        card.querySelector(".ord-txt").textContent = orderTxt;
+        const stHtml = Object.keys(u.statuses).map(k => `<span class="st-pill" style="background:${STATUS_META[k].color}">${STATUS_META[k].icon} ${STATUS_META[k].label}</span>`).join("");
+        const stWrap = card.querySelector(".mini-statuses");
+        if (stWrap.innerHTML !== stHtml) stWrap.innerHTML = stHtml;
+      });
+    }
+
+    function renderSkillDock(forceRebuild = false) {
+      if (!battle) return;
+      const u = getSelectedUnit();
+      const head = document.getElementById("skill-dock-hero");
+      const row = document.getElementById("skill-row");
+      if (!u) { head.textContent = "Выберите героя (F1–F4)"; row.innerHTML = ""; row.dataset.sig = ""; return; }
+      head.textContent = `${u.icon} ${u.name} — ${u.role} (💖 ${Math.ceil(u.hp)}/${u.maxHp})`;
+
+      const slots = getDockSlots(u);
+      const sig = u.uid + ":" + u.charId + ":" + u.abilities.map(a => isUnlocked(0, a) ? "1" : "0").join("") + ":" + slots.length;
+
+      if (forceRebuild || row.dataset.sig !== sig) {
+        row.innerHTML = ""; row.dataset.sig = sig;
+        slots.forEach((slot) => {
+          const btn = document.createElement("button");
+          btn.dataset.kind = slot.kind;
+          if (slot.kind === "ability") {
+            const ab = slot.ab;
+            const unl = isUnlocked(0, ab);
+            btn.className = "skill-btn" + (!unl ? " locked-skill" : "");
+            btn.innerHTML = `
+              <div class="skill-btn-top"><span class="skill-btn-name">${ab.name}</span><span class="key-hint">${slot.hotKey}</span></div>
+              <div class="skill-btn-desc">${unl ? ab.desc : `🔒 В Лавке (🪙 ${ab.price})`}</div>
+              ${(ab.charges !== undefined || ab.isUniversalHeal) ? `<span class="skill-charges"></span>` : ""}
+              <div class="skill-cd-overlay hidden"></div>`;
+            btn.onclick = () => { if (!isUnlocked(0, ab)) { openShop(); return; } armAbility(slot.abIndex); };
+          } else if (slot.kind === "block") {
+            btn.className = "skill-btn block-btn";
+            btn.dataset.role = "block-btn";
+            btn.innerHTML = `
+              <div class="skill-btn-top"><span class="skill-btn-name">🛡️ Блок</span><span class="key-hint">${slot.hotKey}</span></div>
+              <div class="skill-btn-desc">Жми по белому кругу. Удержание пробивается на 3-м ударе.</div>
+              <div class="skill-cd-overlay hidden"></div>`;
+            btn.onclick = () => triggerBlockTap(u);
+          } else if (slot.kind === "potion") {
+            btn.className = "skill-btn potion-btn";
+            btn.dataset.role = "self-potion";
+            btn.innerHTML = `
+              <div class="skill-btn-top"><span class="skill-btn-name">💖 Зелье HP</span><span class="key-hint">${slot.hotKey}</span></div>
+              <div class="skill-btn-desc">Выпить (+${POTION_HEAL} HP, снимает 🧪/🔥).</div>
+              <span class="skill-charges"></span>`;
+            btn.onclick = () => { if (drinkSelfPotion(u)) { renderPartySidebar(); renderSkillDock(); } };
+          }
+          row.appendChild(btn);
+        });
+      }
+
+      slots.forEach((slot, i) => {
+        const btn = row.children[i]; if (!btn) return;
+        if (slot.kind === "ability") {
+          const ab = slot.ab;
+          const unl = isUnlocked(0, ab), cd = u.cds[ab.id] || 0;
+          btn.classList.toggle("armed", battle.armedAbIndex === slot.abIndex);
+          const qty = ab.isUniversalHeal ? (u.healPotions || 0) : (ab.charges !== undefined ? (u.charges[ab.id] || 0) : null);
+          btn.disabled = !u.alive || (unl && qty !== null && qty <= 0);
+          if (qty !== null) { const ch = btn.querySelector(".skill-charges"); if (ch) ch.textContent = `×${qty}`; }
+          const ov = btn.querySelector(".skill-cd-overlay");
+          if (ov) {
+            if (unl && !ab.isDefaultAttack && cd > 0.05) { ov.classList.remove("hidden"); ov.textContent = `${cd.toFixed(1)}с`; }
+            else ov.classList.add("hidden");
+          }
+        } else if (slot.kind === "block") {
+          btn.classList.toggle("armed", !!u.blocking);
+          const ov = btn.querySelector(".skill-cd-overlay");
+          if (ov) {
+            if (u.blockCd > 0.05) { ov.classList.remove("hidden"); ov.textContent = `${u.blockCd.toFixed(1)}с`; }
+            else ov.classList.add("hidden");
+          }
+        } else if (slot.kind === "potion") {
+          const qty = u.healPotions || 0;
+          btn.disabled = !u.alive || qty <= 0 || u.hp >= u.maxHp;
+          const ch = btn.querySelector(".skill-charges"); if (ch) ch.textContent = `×${qty}`;
+        }
+      });
+    }
+
+    function activateDockSlotByKey(key) {
+      const u = getSelectedUnit();
+      if (!u || !u.alive) return;
+      const slot = getDockSlots(u).find(s => s.hotKey === key);
+      if (!slot) return;
+      if (slot.kind === "ability") {
+        if (!isUnlocked(0, slot.ab)) { openShop(); return; }
+        armAbility(slot.abIndex);
+      } else if (slot.kind === "block") {
+        triggerBlockTap(u);
+        renderSkillDock();
+      } else if (slot.kind === "potion") {
+        if (drinkSelfPotion(u)) { renderPartySidebar(); renderSkillDock(); }
+      }
+    }
+
+    function selectHeroByIndex(idx) {
+      if (!battle) return;
+      const myUnits = battle.units.filter(u => u.ownerTeam === 0);
+      if (myUnits[idx]) {
+        battle.selectedUid = myUnits[idx].uid; battle.armedAbIndex = null; rmbHeld = false;
+        renderPartySidebar(); renderSkillDock();
+      }
+    }
+
+    function armAbility(idx) {
+      const u = getSelectedUnit();
+      if (!u || !u.alive) return;
+      const ab = u.abilities[idx];
+      if (!ab || !isUnlocked(0, ab) || (!ab.isDefaultAttack && (u.cds[ab.id] || 0) > 0)) return;
+      if (ab.type === "selfBuff" || ab.type === "selfAoE") {
+        if (battle.paused) {
+          u.queuedCast = { abIndex: idx, targetId: null, tx: u.x, ty: u.y }; u.manualOrder = true;
+          addLog(`⏸ Запланировано: ${u.name} → «${ab.name}»`);
+        } else executeAbilityNow(u, ab, null, u.x, u.y);
+        battle.armedAbIndex = null; renderSkillDock(); renderPartySidebar(); return;
+      }
+      battle.armedAbIndex = (battle.armedAbIndex === idx) ? null : idx;
+      renderSkillDock();
+    }
+
+    function triggerBlockTap(u) {
+      if (!u || !u.alive || !u.canBlock || u.blockCd > 0) return;
+      u.blocking = true;
+      u.blockTapTimer = 0.45;
+      u.blockHoldMode = false;
+      u.blockHitsTaken = 0;
+      emitPvPCmd({ kind: "block", unitUid: u.uid, blocking: true, hold: false });
+    }
+
+    function findUnitAt(x, y, rad = HERO_RADIUS + 8) {
+      if (!battle) return null;
+      return battle.units.find(u => u.alive && !(u.ownerTeam === 1 && u.statuses.invisible) && Math.hypot(u.x - x, u.y - y) <= rad) || null;
+    }
+
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: (e.clientX - rect.left) * (W / rect.width), y: (e.clientY - rect.top) * (H / rect.height) };
+    }
+
+    canvas.addEventListener("mousemove", (e) => {
+      const pos = getCanvasPos(e); mouse.x = pos.x; mouse.y = pos.y; mouse.inside = true;
+      if (battle && !battle.paused && !battle.over) {
+        const sel = getSelectedUnit();
+        if (sel && sel.telekinesisHoldUid) {
+          const held = getUnit(sel.telekinesisHoldUid);
+          if (held && held.alive && held.statuses.telekinesis) {
+            held.x = clamp(pos.x, 30, W - 30);
+            held.y = clamp(pos.y, 30, H - 30);
+            resolveArenaCollisions(held);
+          }
+        }
+      }
+    });
+
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    canvas.addEventListener("mousedown", (e) => {
+      if (!battle || battle.over) return;
+      const pos = getCanvasPos(e);
+      const sel = getSelectedUnit();
+
+      if (e.button === 2) {
+        if (sel && sel.alive && sel.canBlock) {
+          rmbHeld = true;
+          triggerBlockTap(sel);
+          renderSkillDock(); renderPartySidebar();
+          return;
+        }
+        if (battle.armedAbIndex !== null) {
+          battle.armedAbIndex = null; renderSkillDock(); return;
+        }
+        issueMoveOrAttack(pos.x, pos.y);
+        return;
+      }
+
+      if (e.button !== 0) return;
+
+      if (sel && sel.alive && sel.telekinesisHoldUid) {
+        const held = getUnit(sel.telekinesisHoldUid);
+        if (held && held.alive && held.statuses.telekinesis) {
+          held.x = clamp(pos.x, 30, W - 30);
+          held.y = clamp(pos.y, 30, H - 30);
+          resolveArenaCollisions(held);
+          spawnRingEffect(held.x, held.y, "#38bdf8", 30, 0.25);
+          return;
+        }
+      }
+
+      if (sel && sel.alive && battle.armedAbIndex !== null) {
+        const ab = sel.abilities[battle.armedAbIndex];
+        const clicked = findUnitAt(pos.x, pos.y, 26);
+        if (ab.type === "targetAlly") {
+          if (!clicked || clicked.team !== sel.team) { spawnText(pos.x, pos.y, "Выберите союзника!", "#facc15"); return; }
+          queueOrCast(sel, battle.armedAbIndex, clicked.uid, clicked.x, clicked.y);
+        } else if (ab.type === "targetUnitAny") {
+          if (!clicked) { spawnText(pos.x, pos.y, "Выберите цель!", "#ec4899"); return; }
+          queueOrCast(sel, battle.armedAbIndex, clicked.uid, clicked.x, clicked.y);
+        } else if (ab.type === "targetEnemy" || ab.type === "blinkStrike" || ab.type === "grappleEnemy" || ab.type === "chainLightning" || ab.type === "pingPong" || ab.type === "throwEnemy" || ab.type === "telekinesis") {
+          if (!clicked || clicked.team === sel.team) { spawnText(pos.x, pos.y, "Выберите врага!", "#ef4444"); return; }
+          queueOrCast(sel, battle.armedAbIndex, clicked.uid, clicked.x, clicked.y);
+        } else {
+          queueOrCast(sel, battle.armedAbIndex, clicked && clicked.team !== sel.team ? clicked.uid : null, pos.x, pos.y);
+        }
+        battle.armedAbIndex = null; renderSkillDock(); renderPartySidebar(); return;
+      }
+
+      const clicked = findUnitAt(pos.x, pos.y, HERO_RADIUS + 6);
+      if (clicked && clicked.ownerTeam === 0) {
+        battle.selectedUid = clicked.uid; renderPartySidebar(); renderSkillDock(); return;
+      }
+
+      if (clicked && clicked.team !== sel?.team && sel && sel.alive) {
+        const defIdx = sel.abilities.findIndex(a => a.isDefaultAttack);
+        if (defIdx !== -1) {
+          queueOrCast(sel, defIdx, clicked.uid, clicked.x, clicked.y);
+          renderPartySidebar();
+          return;
+        }
+      }
+
+      issueMoveOrAttack(pos.x, pos.y);
+    });
+
+    window.addEventListener("mouseup", (e) => {
+      if (e.button === 2) {
+        rmbHeld = false;
+        const sel = getSelectedUnit();
+        if (sel && sel.canBlock) emitPvPCmd({ kind: "block", unitUid: sel.uid, blocking: false, hold: false });
+      }
+    });
+
+    function queueOrCast(u, abIndex, targetId, tx, ty) {
+      const ab = u.abilities[abIndex];
+      u.manualOrder = true; u.moveTarget = null;
+      const tgt = targetId ? getUnit(targetId) : null;
+      const gx = tgt ? tgt.x : tx, gy = tgt ? tgt.y : ty;
+      const d = Math.hypot(gx - u.x, gy - u.y);
+      const losOk = (ab.type === "line" || ab.type === "volley" || ab.type === "arrowHail") ? hasLineOfSight(u.x, u.y, gx, gy) : true;
+      if (!battle.paused && d <= ab.range && losOk) {
+        executeAbilityNow(u, ab, targetId, gx, gy); u.queuedCast = null; u.manualOrder = false;
+      } else {
+        u.queuedCast = { abIndex, targetId, tx: gx, ty: gy };
+        if (battle.paused) addLog(`⏸ Приказ: ${u.name} → «${ab.name}»`);
+        else addLog(`🏃 ${u.name} бежит к цели для «${ab.name}»`);
+      }
+    }
+
+    function issueMoveOrAttack(x, y) {
+      const sel = getSelectedUnit();
+      if (!sel || !sel.alive) return;
+      const clicked = findUnitAt(x, y, HERO_RADIUS + 8);
+      if (clicked && areHostile(sel, clicked)) {
+        sel.attackTargetId = clicked.uid; sel.moveTarget = null; sel.queuedCast = null; sel.manualOrder = true;
+        spawnRingEffect(clicked.x, clicked.y, "#ef4444", 30, 0.25);
+        emitPvPCmd({ kind: "attack", unitUid: sel.uid, targetUid: clicked.uid });
+      } else {
+        const tx = clamp(x, 26, W - 26), ty = clamp(y, 26, H - 26);
+        sel.moveTarget = { x: tx, y: ty };
+        sel.attackTargetId = null; sel.queuedCast = null; sel.manualOrder = true;
+        spawnRingEffect(tx, ty, "#38bdf8", 22, 0.25);
+        emitPvPCmd({ kind: "move", unitUid: sel.uid, x: tx, y: ty });
+      }
+      renderPartySidebar();
+    }
+
+    function mapWasdKey(rawKey) {
+      const k = rawKey.toLowerCase();
+      if (k === "w" || k === "ц") return "w";
+      if (k === "a" || k === "ф") return "a";
+      if (k === "s" || k === "ы") return "s";
+      if (k === "d" || k === "в") return "d";
+      return null;
+    }
+
+    window.addEventListener("blur", () => { keysDown.clear(); rmbHeld = false; });
+    window.addEventListener("keyup", (e) => { const wk = mapWasdKey(e.key); if (wk) keysDown.delete(wk); });
+
+    window.addEventListener("keydown", (e) => {
+      if (!battle || battle.over) return;
+      if (document.getElementById("shop-modal").classList.contains("open")) {
+        if (e.key === "Escape") { resetShopToDefault(); document.getElementById("shop-modal").classList.remove("open"); }
+        return;
+      }
+      const wk = mapWasdKey(e.key);
+      if (wk) { keysDown.add(wk); return; }
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        battle.paused = !battle.paused;
+        playSfx("pause");
+        updatePauseUI();
+        emitPvPCmd({ kind: "pause", paused: battle.paused });
+      }
+      else if (e.key === "F1") { e.preventDefault(); selectHeroByIndex(0); }
+      else if (e.key === "F2") { e.preventDefault(); selectHeroByIndex(1); }
+      else if (e.key === "F3") { e.preventDefault(); selectHeroByIndex(2); }
+      else if (e.key === "F4") { e.preventDefault(); selectHeroByIndex(3); }
+      else if (e.key === "Escape") { battle.armedAbIndex = null; renderSkillDock(); }
+      else if (HOTBAR_KEYS.includes(e.key)) {
+        e.preventDefault();
+        activateDockSlotByKey(e.key);
+      }
+    });
+
+    document.getElementById("preset-balanced-btn").onclick = () => { setupState.picked = ["tulum", "sharu", "kilya", "bonampak"]; renderSetup(); };
+    document.getElementById("preset-combo-btn").onclick = () => { setupState.picked = ["mayta", "inti", "ljoke", "bonampak"]; renderSetup(); };
+    document.getElementById("preset-control-btn").onclick = () => { setupState.picked = ["tulum", "uayna", "manko", "kilya"]; renderSetup(); };
+    document.getElementById("setup-shop-btn").onclick = openShop;
+    document.getElementById("battle-shop-btn").onclick = openShop;
+    document.getElementById("close-shop-btn").onclick = () => { resetShopToDefault(); document.getElementById("shop-modal").classList.remove("open"); };
+    document.getElementById("start-battle-btn").onclick = startBattle;
+    document.getElementById("rematch-btn").onclick = startBattle;
+
+    function backToSetup() {
+      keysDown.clear(); rmbHeld = false; battle = null;
+      window.PVP_CONFIG.active = false;
+      stopBattleMusic();
+      document.getElementById("battle-screen").classList.add("hidden");
+      document.getElementById("result-modal").classList.remove("open");
+      document.getElementById("setup-screen").classList.remove("hidden");
+      renderSetup();
+    }
+    document.getElementById("back-setup-btn").onclick = backToSetup;
+    document.getElementById("result-setup-btn").onclick = backToSetup;
+
+    document.getElementById("pause-btn").onclick = () => {
+      if (!battle || battle.over) return;
+      battle.paused = !battle.paused;
+      playSfx("pause");
+      updatePauseUI();
+      emitPvPCmd({ kind: "pause", paused: battle.paused });
+    };
+    document.getElementById("speed-btn").onclick = () => {
+      if (!battle) return;
+      battle.speed = battle.speed === 1 ? 0.5 : (battle.speed === 0.5 ? 1.5 : 1);
+      document.getElementById("speed-btn").textContent = `⏱ Скорость: ${battle.speed}×`;
+    };
+    document.getElementById("ally-ai-btn").onclick = () => {
+      if (!battle) return; battle.allyAi = !battle.allyAi;
+      const btn = document.getElementById("ally-ai-btn");
+      btn.textContent = `🤖 Авто-бой пати: ${battle.allyAi ? "ВКЛ" : "ВЫКЛ"}`;
+      btn.classList.toggle("active-toggle", battle.allyAi);
+    };
+    document.getElementById("sound-btn").onclick = () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById("sound-btn").textContent = soundEnabled ? "🔊 Звук" : "🔇 Без звука";
+      if (soundEnabled && battle && !battle.over) {
+        playBattleMusic();
+      } else {
+        battleMusic.pause();
+      }
+    };
+
+    // =========================================================================
+    // 13. ГЛАВНЫЙ АНИМАЦИОННЫЙ ЦИКЛ
+    // =========================================================================
+    let uiTick = 0;
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      if (battle) {
+        stepBattle(dt);
+        drawArena();
+        uiTick += dt;
+        if (uiTick >= 0.12) { uiTick = 0; updateBattleHUD(); renderPartySidebar(); renderSkillDock(); }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    renderSetup();
+    requestAnimationFrame(loop);
+  </script>
+
+  <!-- ПОДКЛЮЧЕНИЕ КЛИЕНТА КОМНАТ / ДРАФТА (./pvp-client.js) -->
+  <script type="module">
+    try {
+      const { PvPClient } = await import("./pvp-client.js");
+      const pvp = new PvPClient({
+        wsUrl: window.PVP_CONFIG.wsUrl,
+        rosterOrder: ROSTER_ORDER,
+        roster: ROSTER,
+        teamSize: 4,
+        allowDuplicates: false,
+        onDraftReady: ({ role, myName, opponentName, firstPicker, seed, myPicked, enemyPicked }) => {
+          window.startPvPBattle({ role, myName, opponentName, myPicked, enemyPicked, seed });
+          if (firstPicker) {
+            addLog(`🎲 Жеребьёвка: первым выбирал ${firstPicker === role ? "ваш отряд" : opponentName}.`, "log-combo");
+          }
+        },
+        onGameCmd: ({ from, data }) => {
+          window.applyRemotePvPCmd(from, data);
+        }
+      });
+
+      window.onLocalPvPCmd = (cmd) => pvp.sendGameCmd(cmd);
+      window.onPvPMatchEnd = (summary) => pvp.sendGameCmd({ kind: "log", text: `Матч завершён (${summary.win ? "победа" : "поражение"}, ${summary.dmgDealt} урона)` });
+      document.getElementById("pvp-friends-btn").onclick = () => pvp.openModal("create");
+    } catch {
+      document.getElementById("pvp-friends-btn").onclick = () => {
+        alert("Модуль ./pvp-client.js не найден. Положите его рядом с index.html и запустите WebSocket-сервер.");
+      };
+    }
+  </script>
+</body>
+</html>
