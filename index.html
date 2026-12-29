@@ -1235,7 +1235,7 @@
       stun:        { label: "Стан",      color: "#f43f5e", icon: "😵" },
       taunt:       { label: "Провок.",   color: "#fb7185", icon: "💢" },
       invisible:   { label: "Инвиз",     color: "#cbd5e1", icon: "👻" },
-      reflect:     { label: "Отражение", color: "#facc15", icon: "🔨" },
+      reflect:     { label: "Отражение", color: "#facc15", icon: "🏸" },
       mindControl: { label: "Зачарован", color: "#a855f7", icon: "👁️" },
       madness:     { label: "Безумие",   color: "#ec4899", icon: "😱" },
       smokeBlind:  { label: "Дым",       color: "#64748b", icon: "💣" },
@@ -1254,10 +1254,10 @@
             desc: "Атака по умолчанию (без КД). Раскалывает ❄️ (+30 урона + 😵)." },
           { id: "tulum_spin", key: "X", name: "Волчок", cd: 3.5, type: "selfAoE", radius: 112, shield: 25, dmg: 24, push: 130, meleeHit: true, fxIcon: "🔨", unlocked: true,
             desc: "Раскручивает молот вокруг себя, ранит и разбрасывает врагов!" },
-          { id: "tulum_leap", key: "C", name: "Прыжок на молоте", cd: 3.25, type: "leap", range: 235, radius: 68, dmg: 22, effect: "stun", dur: 1.5, fxIcon: "🔨", price: 100,
-            desc: "Прыгает как с шестом к врагу, сбивает каст и оглушает (😵)." },
-          { id: "tulum_reflect", key: "V", name: "Бадминтон с молотом", cd: 4.5, type: "selfBuff", effect: "reflect", dur: 3.5, fxIcon: "🔨", price: 150,
-            desc: "На 3.5с пассивно отражает вражеские снаряды обратно в стрелков (без сближения)!" },
+          { id: "tulum_leap", key: "C", name: "Прыжок на молоте", cd: 3.25, type: "leap", range: 235, radius: 68, dmg: 22, effect: "stun", dur: 1.5, fxIcon: "🦯", price: 100,
+            desc: "🦯 С силой прыгает на молоте, как на шесте, на выбранного противника, нанося урон и оглушая (😵)." },
+          { id: "tulum_reflect", key: "V", name: "Бадминтон с молотом", cd: 4.5, type: "selfBuff", effect: "reflect", dur: 3.5, fxIcon: "🏸", price: 150,
+            desc: "🏸 На 3.5с отражает снаряды противника обратно в самого противника. Перемещение Тулума не требуется — игрок управляет им как обычно." },
           { id: "tulum_greet", key: "B", name: "Передавай привет", cd: 5.5, type: "throwEnemy", range: 140, meleeApproach: true, fxIcon: "☄️", price: 200,
             desc: "☄️ Ближний бой: подбегает к врагу, хватает и кидает в ближайшего другого врага (урон обоим)." }
         ]
@@ -2505,6 +2505,11 @@
 
       if (ab.type === "selfBuff") {
         if (ab.effect) applyStatus(u, ab.effect, ab.dur, u);
+        if (ab.effect === "reflect" && u.charId === "tulum") {
+          u.moveTarget = null;
+          u.attackTargetId = null;
+          u.queuedCast = null;
+        }
         if (ab.shield) u.shield += ab.shield;
         if (ab.speedBoost) u.speedBoostTimer = ab.speedBoost;
         spawnRingEffect(u.x, u.y, ab.effect === "reflect" ? "#facc15" : u.color, 46, 0.42, ab.fxIcon || null);
@@ -2738,6 +2743,7 @@
     function runUnitAI(u, dt) {
       if (battle.isPvP && u.ownerTeam === 1) return;
       if (!u.alive || u.statuses.stun || u.statuses.fear || u.statuses.telekinesis || u.telekinesisHoldUid || u.casting || u.windup || u.knockback) return;
+      if (u.charId === "tulum" && u.statuses.reflect) return;
       if (u.ownerTeam === 0 && u.team === 0 && !u.statuses.madness && (!battle.allyAi || u.manualOrder)) return;
 
       const enemies = getVisibleEnemies(u);
@@ -3060,6 +3066,14 @@
           continue;
         }
 
+        // На приёме «Бадминтон с молотом» Тулум стоит на месте, если его не двигает сам игрок клавишами WASD
+        if (u.charId === "tulum" && u.statuses.reflect) {
+          u.moveTarget = null;
+          u.attackTargetId = null;
+          u.queuedCast = null;
+          continue;
+        }
+
         if (u.queuedCast) {
           const qc = u.queuedCast;
           const ab = u.abilities[qc.abIndex];
@@ -3172,9 +3186,9 @@
                 let angBack = Math.atan2(-pr.vy, -pr.vx);
                 if (origAttacker && origAttacker.alive) angBack = Math.atan2(origAttacker.y - u.y, origAttacker.x - u.x);
                 pr.vx = Math.cos(angBack) * spd; pr.vy = Math.sin(angBack) * spd; pr.rangeLeft = 360; pr.color = "#facc15";
-                spawnRingEffect(u.x, u.y, "#facc15", 42, 0.25, "🔨");
-                spawnText(u.x, u.y - 12, "🔨 ОТРАЖЕНО!", "#facc15", true);
-                addLog(`🔨 ${u.name} отбивает снаряд молотом обратно во врага!`, "log-combo");
+                spawnRingEffect(u.x, u.y, "#facc15", 42, 0.25, "🏸");
+                spawnText(u.x, u.y - 12, "🏸 ОТРАЖЕНО!", "#facc15", true);
+                addLog(`🏸 ${u.name} отбивает снаряд молотом обратно во врага!`, "log-combo");
                 playSfx("combo"); break;
               }
               if (u.blocking && u.blockCd <= 0 && tryBlockHit(u, pr.attacker, false, pr.dmg || (pr.ab ? pr.ab.dmg : 12), pr)) {
