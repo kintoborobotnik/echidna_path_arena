@@ -64,6 +64,137 @@
       color: var(--gold);
     }
 
+    /* ВЫПАДАЮЩЕЕ МЕНЮ "ИГРАТЬ С ДРУЗЬЯМИ" */
+    .pvp-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .pvp-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 225px;
+      background: var(--panel);
+      border: 1px solid var(--gold-dim);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      z-index: 80;
+    }
+    .pvp-mode-option {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    .pvp-mode-option:hover {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--gold);
+    }
+    .pvp-mode-sub {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* СПЕЦИАЛЬНОЕ ОКОШКО УВЕДОМЛЕНИЙ ОТ ДРУЗЕЙ */
+    .friend-invites-panel {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      width: 290px;
+      max-height: 360px;
+      background: rgba(20, 24, 33, 0.96);
+      border: 1px solid var(--gold-dim);
+      border-radius: 12px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.7);
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      backdrop-filter: blur(6px);
+    }
+    .friend-invites-header {
+      padding: 9px 12px;
+      background: #1c222f;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--gold);
+      cursor: pointer;
+    }
+    .friend-invites-badge {
+      background: var(--enemy);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+    .friend-invites-list {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+      max-height: 295px;
+    }
+    .friend-invite-item {
+      background: #0f131c;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .friend-invite-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .friend-invite-name {
+      font-weight: 800;
+      color: var(--text);
+    }
+    .friend-invite-mode {
+      font-size: 11px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .friend-invite-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .friend-invite-actions button {
+      flex: 1;
+      padding: 4px 8px;
+      font-size: 11.5px;
+    }
+    .friend-invites-empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 10px 6px;
+    }
+
     /* ЭКРАН ПОДГОТОВКИ (ВЫБОР ПАТИ) */
     #setup-screen {
       width: 100%;
@@ -700,6 +831,17 @@
 </head>
 <body>
 
+  <!-- СПЕЦИАЛЬНОЕ ОКОШКО ДЛЯ УВЕДОМЛЕНИЙ ОТ ДРУЗЕЙ -->
+  <aside id="friend-invites-panel" class="friend-invites-panel">
+    <div id="friend-invites-header" class="friend-invites-header" title="Свернуть/развернуть список приглашений">
+      <span>📩 Приглашения от друзей <span id="friend-invites-count" class="friend-invites-badge hidden">0</span></span>
+      <span id="friend-invites-toggle">▾</span>
+    </div>
+    <div id="friend-invites-list" class="friend-invites-list">
+      <div class="friend-invites-empty">Нет активных приглашений</div>
+    </div>
+  </aside>
+
   <!-- ЭКРАН СБОРКИ ПАТИ -->
   <section id="setup-screen">
     <div class="setup-header">
@@ -714,7 +856,23 @@
         <button id="preset-combo-btn">💥 Комбо 🔥+🧪</button>
         <button id="preset-control-btn">🎯 Контроль+Снайпер</button>
         <button id="setup-shop-btn">🏪 Лавка Мушкенну</button>
-        <button id="pvp-friends-btn" type="button">👥 Играть с друзьями</button>
+        <div class="pvp-dropdown">
+          <button id="pvp-friends-btn" type="button">👥 Играть с друзьями ▾</button>
+          <div id="pvp-friends-menu" class="pvp-dropdown-menu hidden">
+            <button type="button" class="pvp-mode-option" data-mode="2p_4v4">
+              2 игрока (4/4)
+              <span class="pvp-mode-sub">Каждый собирает команду из 4 персонажей</span>
+            </button>
+            <button type="button" class="pvp-mode-option" data-mode="4p_2v2v2v2">
+              4 игрока (2/2/2/2)
+              <span class="pvp-mode-sub">Каждый собирает команду из 2 персонажей</span>
+            </button>
+            <button type="button" class="pvp-mode-option" data-mode="8p_ffa">
+              8 игроков (все против всех)
+              <span class="pvp-mode-sub">Каждый выбирает 1 персонажа против всех</span>
+            </button>
+          </div>
+        </div>
         <button id="start-battle-btn" class="primary">⚔️ В БОЙ!</button>
       </div>
     </div>
@@ -828,12 +986,21 @@
 
   <script>
     // =========================================================================
-    // 0. КОНФИГУРАЦИЯ PVP / ПОДКЛЮЧЕНИЯ К СЕРВЕРУ
+    // 0. КОНФИГУРАЦИЯ PVP / ПОДКЛЮЧЕНИЯ К СЕРВЕРУ И УВЕДОМЛЕНИЙ ОТ ДРУЗЕЙ
     // =========================================================================
     const urlParams = new URLSearchParams(window.location.search);
+    const PVP_MODES = {
+      "2p_4v4":     { id: "2p_4v4",     label: "2 игрока (4/4)",             maxPlayers: 2, teamSize: 4 },
+      "4p_2v2v2v2": { id: "4p_2v2v2v2", label: "4 игрока (2/2/2/2)",         maxPlayers: 4, teamSize: 2 },
+      "8p_ffa":     { id: "8p_ffa",     label: "8 игроков (все против всех)", maxPlayers: 8, teamSize: 1 }
+    };
+
     window.PVP_CONFIG = {
       wsUrl: urlParams.get("ws") || "ws://localhost:8080",
       active: false,
+      mode: "2p_4v4",
+      maxPlayers: 2,
+      teamSize: 4,
       role: null, // "host" | "guest"
       myName: "",
       opponentName: "",
@@ -841,6 +1008,101 @@
     };
     window.onLocalPvPCmd = null;
     window.onPvPMatchEnd = null;
+    window.onAcceptFriendInvite = null;
+    window.onDeclineFriendInvite = null;
+
+    // Список уведомлений (приглашений) от друзей
+    const friendInvites = [];
+    let friendInvitesCollapsed = false;
+
+    function getModeLabel(modeId) {
+      return (PVP_MODES[modeId] && PVP_MODES[modeId].label) || modeId || "2 игрока (4/4)";
+    }
+
+    function renderFriendInvites() {
+      const countEl = document.getElementById("friend-invites-count");
+      const listEl = document.getElementById("friend-invites-list");
+      const toggleEl = document.getElementById("friend-invites-toggle");
+      if (!listEl || !countEl) return;
+
+      toggleEl.textContent = friendInvitesCollapsed ? "▸" : "▾";
+      listEl.classList.toggle("hidden", friendInvitesCollapsed);
+
+      if (friendInvites.length > 0) {
+        countEl.textContent = String(friendInvites.length);
+        countEl.classList.remove("hidden");
+      } else {
+        countEl.classList.add("hidden");
+      }
+
+      if (friendInvites.length === 0) {
+        listEl.innerHTML = `<div class="friend-invites-empty">Нет активных приглашений</div>`;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      friendInvites.forEach((inv) => {
+        const row = document.createElement("div");
+        row.className = "friend-invite-item";
+        row.innerHTML = `
+          <div class="friend-invite-top">
+            <span class="friend-invite-name">👤 ${inv.fromName}</span>
+            <span class="friend-invite-mode">${getModeLabel(inv.mode)}</span>
+          </div>
+          <div class="friend-invite-actions">
+            <button type="button" class="primary" data-action="accept">Принять</button>
+            <button type="button" data-action="decline">Отклонить</button>
+          </div>
+        `;
+        row.querySelector('[data-action="accept"]').onclick = () => {
+          window.removeFriendInvite(inv.id);
+          if (typeof window.onAcceptFriendInvite === "function") {
+            window.onAcceptFriendInvite(inv);
+          }
+        };
+        row.querySelector('[data-action="decline"]').onclick = () => {
+          window.removeFriendInvite(inv.id);
+          if (typeof window.onDeclineFriendInvite === "function") {
+            window.onDeclineFriendInvite(inv);
+          }
+        };
+        listEl.appendChild(row);
+      });
+    }
+
+    window.addFriendInvite = function ({ id, fromName, mode, roomCode, payload } = {}) {
+      const inviteId = id || `${fromName || "friend"}_${roomCode || Date.now()}`;
+      if (friendInvites.some(i => i.id === inviteId)) return;
+      friendInvites.unshift({
+        id: inviteId,
+        fromName: fromName || "Друг",
+        mode: mode || "2p_4v4",
+        roomCode: roomCode || "",
+        payload: payload || null,
+        ts: Date.now()
+      });
+      friendInvitesCollapsed = false;
+      renderFriendInvites();
+    };
+
+    window.removeFriendInvite = function (inviteId) {
+      const idx = friendInvites.findIndex(i => i.id === inviteId);
+      if (idx !== -1) {
+        friendInvites.splice(idx, 1);
+        renderFriendInvites();
+      }
+    };
+
+    window.clearFriendInvites = function () {
+      friendInvites.length = 0;
+      renderFriendInvites();
+    };
+
+    document.getElementById("friend-invites-header").onclick = () => {
+      friendInvitesCollapsed = !friendInvitesCollapsed;
+      renderFriendInvites();
+    };
+    renderFriendInvites();
 
     function emitPvPCmd(cmd) {
       if (!battle || battle.over || !window.PVP_CONFIG.active) return;
@@ -867,6 +1129,56 @@
     ];
 
     const HOTBAR_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
+
+    // ФИРМЕННЫЕ ФРАЗЫ ПЕРСОНАЖЕЙ (только для ИИ-управляемых персонажей)
+    const CHARACTER_QUOTES = {
+      sharu: [
+        { text: "Глупцы! Ваши действия на руку лишь Шабу Шалму!" },
+        { text: "У нас глаза и уши повсюду! Ты правда думаешь остаться безнаказанным?" },
+        { text: "Тебя водят за нос, а ты этого даже не замечаешь!" },
+        { text: "В следующий раз не забывай оборачиваться!", abilities: ["sharu_poison"] }
+      ],
+      uayna: [
+        { text: "Я не для того лишился хвостов, чтобы проиграть тебе!" },
+        { text: "Я не вернусь в подземелье Нох-Туумбена! Там сыро и темно!" },
+        { text: "Ну и кто теперь связан?", abilities: ["uayna_bola", "uayna_bignet"] }
+      ],
+      bonampak: [
+        { text: "Может, всё таки приступим к переговорам?" },
+        { text: "Ох, признаюсь честно: я этого не хотел!" },
+        { text: "Господа, что за манеры? Клянусь Луной, в Нааль-Каане вам лучше не показываться!" },
+        { text: "Предупреждаю, я раньше пробовал это только на лягушках. Надеюсь, будет не очень больно.", abilities: ["bona_chain"] }
+      ],
+      kilya: [
+        { text: "Ваши сердца полны ненависти... Остановитесь!" },
+        { text: "Верховная Хранительница учила меня держать себя под контролем... Может, и тебе её уроки пригодятся?" },
+        { text: "Ну вот, теперь ты на нашей стороне. Так гораздо лучше, правда?", abilities: ["kilya_control"] },
+        { text: "Извини, если напугала. Эй, постой! Куда же ты?", abilities: ["kilya_fear"] }
+      ],
+      tulum: [
+        { text: "Недурно для новобранца, но как насчёт отведать немного дедовщины?" },
+        { text: "Ты мне сейчас живо напомнил этого...Как там его?..Ну, в общем, мир его праху!" },
+        { text: "Передавай привет!", abilities: ["tulum_greet"] },
+        { text: "Легионер вообще не вечен...Хотя как посмотреть, на мне проверить ещё никто не решался!" }
+      ],
+      ljoke: [
+        { text: "Я разрабатывал свой новый состав специально для этого случая!" },
+        { text: "Так, добавим ещё немного звёздной пыли...Ну, крайней мере, оно не должно уничтожить всю арену! Не должно же?.." }
+      ],
+      inti: [
+        { text: "Эй, в этой истории я главный герой!" },
+        { text: "Меня ещё ждёт задание от Куримайю, так что давай закончим с этим побыстрее!" },
+        { text: "Давно хотел спросить - как ощущается стрела в колене?" }
+      ],
+      manko: [
+        { text: "Как видишь, я больше не \"арбалетчик без арбалета\", так что получай!" },
+        { text: "Ты ведь знаешь, что я член элитной гвардии Куримайю?" }
+      ],
+      mayta: [
+        { text: "Я могу покалечить тебя, если не остановишься! Молю всеми богами, уймись уже!" },
+        { text: "Ааааррррггххх!", abilities: ["mayta_rage"] }
+      ]
+    };
 
     const STATUS_META = {
       burn:        { label: "Горит",     color: "#f97316", icon: "🔥" },
@@ -900,8 +1212,8 @@
             desc: "Прыгает как с шестом к врагу, сбивает каст и оглушает (😵)." },
           { id: "tulum_reflect", key: "V", name: "Бадминтон с молотом", cd: 4.5, type: "selfBuff", effect: "reflect", dur: 3.5, fxIcon: "🔨", price: 150,
             desc: "На 3.5с отражает вражеские снаряды обратно в стрелков!" },
-          { id: "tulum_greet", key: "B", name: "Передавай привет", cd: 5.5, type: "throwEnemy", range: 140, fxIcon: "☄️", price: 200,
-            desc: "☄️ Хватает врага и кидает в ближайшего другого врага (урон обоим)." }
+          { id: "tulum_greet", key: "B", name: "Передавай привет", cd: 5.5, type: "throwEnemy", range: 140, meleeApproach: true, fxIcon: "☄️", price: 200,
+            desc: "☄️ Ближний бой: подбегает к врагу, хватает и кидает в ближайшего другого врага (урон обоим)." }
         ]
       },
       mayta: {
@@ -1594,7 +1906,11 @@
         isPvP,
         selectedUid: "p_0", armedAbIndex: null,
         shake: 0, time: 0, over: false, logs: [],
-        stats: { combos: 0, dmgDealt: 0, kills: 0 }
+        stats: { combos: 0, dmgDealt: 0, kills: 0 },
+        // Состояние системы фирменных фраз ИИ
+        activeQuote: null,
+        quoteCooldown: 0,
+        quoteCounts: {}
       };
 
       if (isPvP) {
@@ -1626,8 +1942,12 @@
       startBattleWithTeams(setupState.picked, enemyIds, { isPvP: false });
     }
 
-    window.startPvPBattle = function ({ role, myName, opponentName, myPicked, enemyPicked, seed }) {
+    window.startPvPBattle = function ({ role, myName, opponentName, myPicked, enemyPicked, seed, mode }) {
+      const mCfg = PVP_MODES[mode] || PVP_MODES[window.PVP_CONFIG.mode] || PVP_MODES["2p_4v4"];
       window.PVP_CONFIG.active = true;
+      window.PVP_CONFIG.mode = mCfg.id;
+      window.PVP_CONFIG.maxPlayers = mCfg.maxPlayers;
+      window.PVP_CONFIG.teamSize = mCfg.teamSize;
       window.PVP_CONFIG.role = role;
       window.PVP_CONFIG.myName = myName || "Игрок";
       window.PVP_CONFIG.opponentName = opponentName || "Соперник";
@@ -1698,6 +2018,194 @@
       if (battle.logs.length > 35) battle.logs.pop();
       const el = document.getElementById("battle-log");
       if (el) el.innerHTML = battle.logs.map(l => `<div class="${l.cls}">• ${l.msg}</div>`).join("");
+    }
+
+    // =========================================================================
+    // 6.5. СИСТЕМА ФИРМЕННЫХ ФРАЗ (ТОЛЬКО ДЛЯ ИИ-ПЕРСОНАЖЕЙ)
+    // =========================================================================
+    function isUnitAIControlled(u) {
+      if (!battle || !u || !u.alive) return false;
+      // В PvP соперник управляется живым игроком, а не ИИ
+      if (u.ownerTeam === 1) return !battle.isPvP;
+      // Свой отряд управляется ИИ только когда включён авто-бой и нет ручного приказа
+      if (u.ownerTeam === 0) {
+        if (u.team !== 0 || u.statuses.madness) return true;
+        return !!(battle.allyAi && !u.manualOrder);
+      }
+      return false;
+    }
+
+    function wrapQuoteLines(text, maxWidth) {
+      ctx.save();
+      ctx.font = "700 12px system-ui";
+      const words = text.split(" ");
+      const lines = [];
+      let cur = "";
+      for (const word of words) {
+        const test = cur ? (cur + " " + word) : word;
+        if (ctx.measureText(test).width <= maxWidth) {
+          cur = test;
+        } else {
+          if (cur) lines.push(cur);
+          cur = word;
+        }
+      }
+      if (cur) lines.push(cur);
+      ctx.restore();
+      return lines;
+    }
+
+    function measureQuoteBubble(text) {
+      const maxTextW = 210;
+      const lines = wrapQuoteLines(text, maxTextW);
+      ctx.save();
+      ctx.font = "700 12px system-ui";
+      let widest = 0;
+      for (const line of lines) widest = Math.max(widest, ctx.measureText(line).width);
+      ctx.restore();
+      const padX = 10, padY = 7, lineH = 15;
+      const w = Math.ceil(widest + padX * 2);
+      const h = Math.ceil(lines.length * lineH + padY * 2);
+      return { lines, w, h, padX, padY, lineH };
+    }
+
+    // Проверка, поместится ли фраза полностью в экран в предпочтительной позиции над/под/сбоку
+    function computeQuotePlacement(u, bw, bh, side = "top") {
+      const gap = HERO_RADIUS + 14;
+      let bx, by;
+      if (side === "top") {
+        bx = u.x - bw / 2;
+        by = u.y - gap - bh - 12;
+      } else if (side === "bottom") {
+        bx = u.x - bw / 2;
+        by = u.y + gap + 12;
+      } else if (side === "left") {
+        bx = u.x - gap - bw;
+        by = u.y - bh / 2;
+      } else { // right
+        bx = u.x + gap;
+        by = u.y - bh / 2;
+      }
+      const fits = (bx >= 6 && by >= 6 && bx + bw <= W - 6 && by + bh <= H - 6);
+      return { bx, by, fits, side };
+    }
+
+    function chooseInitialQuoteSide(u, bw, bh) {
+      const candidates = ["top", "bottom", "left", "right"];
+      for (const s of candidates) {
+        const pl = computeQuotePlacement(u, bw, bh, s);
+        if (pl.fits) return s;
+      }
+      return null; // Не помещается полностью — активация запрещена
+    }
+
+    function getOppositeSide(side) {
+      if (side === "top") return "bottom";
+      if (side === "bottom") return "top";
+      if (side === "left") return "right";
+      if (side === "right") return "left";
+      return "top";
+    }
+
+    function tryTriggerCharacterQuote(u, abilityId = null) {
+      if (!battle || !u || !u.alive) return;
+      if (!isUnitAIControlled(u)) return;
+      // Одновременно может быть активна только одна фраза
+      if (battle.activeQuote) return;
+      // Пауза минимум 10 секунд между дезактивацией прошлой и активацией новой
+      if (battle.quoteCooldown > 0) return;
+
+      const pool = CHARACTER_QUOTES[u.charId];
+      if (!pool || pool.length === 0) return;
+
+      if (!battle.quoteCounts[u.uid]) battle.quoteCounts[u.uid] = {};
+      const unitCounts = battle.quoteCounts[u.uid];
+
+      const eligible = pool.filter(q => {
+        if ((unitCounts[q.text] || 0) >= 2) return false; // Не более 2 повторений за сессию
+        if (q.abilities && q.abilities.length > 0) {
+          return abilityId && q.abilities.includes(abilityId);
+        }
+        return true;
+      });
+      if (eligible.length === 0) return;
+
+      const chosen = eligible[Math.floor(Math.random() * eligible.length)];
+      const m = measureQuoteBubble(chosen.text);
+      const initialSide = chooseInitialQuoteSide(u, m.w, m.h);
+      if (!initialSide) return; // Персонаж у края и фраза выходила бы за экран
+
+      const dur = clamp(3.0 + (chosen.text.length / 80) * 1.0, 3.0, 4.0);
+      unitCounts[chosen.text] = (unitCounts[chosen.text] || 0) + 1;
+      battle.activeQuote = {
+        unitUid: u.uid,
+        text: chosen.text,
+        lines: m.lines,
+        w: m.w,
+        h: m.h,
+        padX: m.padX,
+        padY: m.padY,
+        lineH: m.lineH,
+        side: initialSide,
+        life: dur,
+        maxLife: dur
+      };
+    }
+
+    function drawActiveQuote() {
+      if (!battle || !battle.activeQuote) return;
+      const q = battle.activeQuote;
+      const u = getUnit(q.unitUid);
+      if (!u || !u.alive || (u.ownerTeam === 1 && u.statuses.invisible)) {
+        battle.activeQuote = null;
+        battle.quoteCooldown = 10.0;
+        return;
+      }
+
+      // Если персонаж приблизился к краю, пока фраза активна — перекидываем на противоположную сторону
+      let pl = computeQuotePlacement(u, q.w, q.h, q.side);
+      if (!pl.fits) {
+        const opp = getOppositeSide(q.side);
+        const oppPl = computeQuotePlacement(u, q.w, q.h, opp);
+        if (oppPl.fits) {
+          q.side = opp;
+          pl = oppPl;
+        } else {
+          // Фоллбек на любую сторону, где фраза видна полностью
+          const anySide = chooseInitialQuoteSide(u, q.w, q.h);
+          if (anySide) {
+            q.side = anySide;
+            pl = computeQuotePlacement(u, q.w, q.h, anySide);
+          } else {
+            pl.bx = clamp(pl.bx, 6, W - q.w - 6);
+            pl.by = clamp(pl.by, 6, H - q.h - 6);
+          }
+        }
+      }
+
+      const alpha = q.life < 0.35 ? clamp(q.life / 0.35, 0, 1) : 1;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Облачко фразы
+      const r = 8;
+      ctx.beginPath();
+      ctx.roundRect(pl.bx, pl.by, q.w, q.h, r);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+      ctx.fill();
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Текст фразы
+      ctx.font = "700 12px system-ui";
+      ctx.fillStyle = "#f8fafc";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      q.lines.forEach((line, i) => {
+        ctx.fillText(line, pl.bx + q.padX, pl.by + q.padY + i * q.lineH);
+      });
+      ctx.restore();
     }
 
     // =========================================================================
@@ -1914,15 +2422,25 @@
       if (!skipWindup && ab.meleeHit) {
         u.windup = { timer: MELEE_WINDUP, kind: "ability", ab, targetId, tx, ty };
         u.moveTarget = null;
+        // Триггер фирменной фразы непосредственно в момент замаха
+        tryTriggerCharacterQuote(u, ab.id);
         return true;
       }
 
       if (ab.castTime && !u._castFinished) {
         u.casting = { ab, timer: ab.castTime, total: ab.castTime, targetId, tx, ty };
         u.moveTarget = null;
+        // Триггер фирменной фразы в начале каста (замаха)
+        tryTriggerCharacterQuote(u, ab.id);
         return true;
       }
+      const wasCastFinished = !!u._castFinished;
       u._castFinished = false;
+
+      // Для атак без замаха/каста — триггер фразы в момент самой атаки
+      if (!skipWindup && !wasCastFinished) {
+        tryTriggerCharacterQuote(u, ab.id);
+      }
 
       if (!ab.isDefaultAttack && ab.cd > 0) u.cds[ab.id] = ab.cd;
       if (ab.isUniversalHeal) {
@@ -2093,19 +2611,29 @@
         addLog(`🏓 Уайна начинает Пинг-понг на ${ab.dur}с!`, "log-combo");
         playSfx("hit");
       } else if (ab.type === "throwEnemy" && target && target.alive) {
+        // Физически сближаемся с врагом (ближний бой)
+        const approachX = target.x - Math.cos(ang) * (HERO_RADIUS * 1.65);
+        const approachY = target.y - Math.sin(ang) * (HERO_RADIUS * 1.65);
+        spawnBoltEffect(u.x, u.y, approachX, approachY, "#60a5fa", 0.22);
+        u.x = clamp(approachX, 30, W - 30);
+        u.y = clamp(approachY, 30, H - 30);
+        resolveArenaCollisions(u);
+
         const second = battle.units
-          .filter(en => en.alive && en.uid !== target.uid && en.uid !== u.uid)
+          .filter(en => en.alive && en.uid !== target.uid && en.uid !== u.uid && areHostile(u, en))
           .sort((a, b) => dist(a, target) - dist(b, target))[0];
         spawnIconBurst(target.x, target.y, "☄️", 30, 0.45);
         applyDamage(u, target, u.atkDmg, { meleeHit: true, label: "☄️" });
         if (second) {
-          const a2 = Math.atan2(second.y - u.y, second.x - u.x);
+          const a2 = Math.atan2(second.y - target.y, second.x - target.x);
           target.x = clamp(second.x - Math.cos(a2) * (HERO_RADIUS * 1.8), 30, W - 30);
           target.y = clamp(second.y - Math.sin(a2) * (HERO_RADIUS * 1.8), 30, H - 30);
           resolveArenaCollisions(target);
           spawnBoltEffect(u.x, u.y, second.x, second.y, "#facc15", 0.35);
           applyDamage(u, second, u.atkDmg, { meleeHit: true, label: "☄️" });
-          addLog(`☄️ Тулум швыряет ${target.name} в ${second.name}!`, "log-combo");
+          addLog(`☄️ Тулум подбегает к ${target.name} и швыряет его в ${second.name}!`, "log-combo");
+        } else {
+          addLog(`☄️ Тулум подбегает к ${target.name} и швыряет его!`, "log-combo");
         }
         playSfx("combo");
       } else if (ab.type === "telekinesis" && target && target.alive) {
@@ -2213,7 +2741,15 @@
         if (ab.type === "selfAoE" && enemies.some(e => dist(u, e) <= ab.radius) && (!ab.selfHpCost || u.hp > 40)) {
           executeAbilityNow(u, ab, null, u.x, u.y); casted = true; break;
         }
-        if (ab.type === "targetEnemy" || ab.type === "blinkStrike" || ab.type === "grappleEnemy" || ab.type === "chainLightning" || ab.type === "pingPong" || ab.type === "throwEnemy" || ab.type === "telekinesis" || ab.type === "targetUnitAny") {
+        if (ab.type === "throwEnemy") {
+          const meleeReach = HERO_RADIUS * 2.2 + 12;
+          if (dist(u, target) <= meleeReach) {
+            executeAbilityNow(u, ab, target.uid, target.x, target.y); casted = true; break;
+          } else if (dist(u, target) <= ab.range + 90) {
+            moveUnitToward(u, target.x, target.y, dt); return;
+          }
+        }
+        if (ab.type === "targetEnemy" || ab.type === "blinkStrike" || ab.type === "grappleEnemy" || ab.type === "chainLightning" || ab.type === "pingPong" || ab.type === "telekinesis" || ab.type === "targetUnitAny") {
           const best = ab.effect === "mindControl" ? [...enemies].sort((a, b) => b.hp - a.hp)[0] : target;
           if (best && dist(u, best) <= ab.range) {
             executeAbilityNow(u, ab, best.uid, best.x, best.y); casted = true; break;
@@ -2277,6 +2813,17 @@
       const sDt = dt * battle.speed;
       battle.time += sDt;
       if (battle.shake > 0) battle.shake = Math.max(0, battle.shake - sDt * 28);
+
+      // Таймеры фирменных фраз ИИ
+      if (battle.activeQuote) {
+        battle.activeQuote.life -= sDt;
+        if (battle.activeQuote.life <= 0) {
+          battle.activeQuote = null;
+          battle.quoteCooldown = 10.0;
+        }
+      } else if (battle.quoteCooldown > 0) {
+        battle.quoteCooldown = Math.max(0, battle.quoteCooldown - sDt);
+      }
 
       const wasd = getWasdVector();
 
@@ -2467,7 +3014,12 @@
           if ((ab.type === "targetEnemy" || ab.type === "targetAlly" || ab.type === "blinkStrike" || ab.type === "grappleEnemy" || ab.type === "chainLightning" || ab.type === "pingPong" || ab.type === "throwEnemy" || ab.type === "telekinesis" || ab.type === "targetUnitAny") && (!tgt || !tgt.alive)) {
             u.queuedCast = null;
           } else {
-            const needRange = (ab.type === "selfBuff" || ab.type === "selfAoE") ? 9999 : (ab.range - 6);
+            // Для "Передавай привет" (meleeApproach) сначала физически подбегаем вплотную
+            const needRange = (ab.type === "selfBuff" || ab.type === "selfAoE")
+              ? 9999
+              : ab.meleeApproach
+                ? (HERO_RADIUS * 2.2 + 10)
+                : (ab.range - 6);
             const d = Math.hypot(gx - u.x, gy - u.y);
             const losOk = (ab.type === "line" || ab.type === "volley" || ab.type === "arrowHail") ? hasLineOfSight(u.x, u.y, gx, gy) : true;
             if (d <= needRange && losOk) {
@@ -2504,7 +3056,9 @@
                 u.atkTimer = u.atkCd;
                 if (u.isMelee) {
                   u.windup = { timer: MELEE_WINDUP, kind: "auto", targetId: tgt.uid };
+                  tryTriggerCharacterQuote(u, null);
                 } else {
+                  tryTriggerCharacterQuote(u, null);
                   const consumeInvis = !!u.statuses.invisible;
                   if (consumeInvis) delete u.statuses.invisible;
                   battle.projectiles.push({
@@ -2749,6 +3303,10 @@
         ctx.strokeStyle = "#09090b"; ctx.lineWidth = 3.5; ctx.strokeText(t.text, t.x, t.y);
         ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); ctx.restore();
       }
+
+      // Отрисовка активной фирменной фразы ИИ-персонажа
+      drawActiveQuote();
+
       if (battle.paused && !battle.over) {
         ctx.strokeStyle = "rgba(96, 165, 250, 0.35)"; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8);
       }
@@ -3207,8 +3765,9 @@
       const tgt = targetId ? getUnit(targetId) : null;
       const gx = tgt ? tgt.x : tx, gy = tgt ? tgt.y : ty;
       const d = Math.hypot(gx - u.x, gy - u.y);
+      const reqRange = ab.meleeApproach ? (HERO_RADIUS * 2.2 + 10) : ab.range;
       const losOk = (ab.type === "line" || ab.type === "volley" || ab.type === "arrowHail") ? hasLineOfSight(u.x, u.y, gx, gy) : true;
-      if (!battle.paused && d <= ab.range && losOk) {
+      if (!battle.paused && d <= reqRange && losOk) {
         executeAbilityNow(u, ab, targetId, gx, gy); u.queuedCast = null; u.manualOrder = false;
       } else {
         u.queuedCast = { abIndex, targetId, tx: gx, ty: gy };
@@ -3323,6 +3882,15 @@
       }
     };
 
+    // Закрытие выпадающего меню "Играть с друзьями" при клике вне него
+    document.addEventListener("click", (e) => {
+      const dd = document.querySelector(".pvp-dropdown");
+      const menu = document.getElementById("pvp-friends-menu");
+      if (dd && menu && !dd.contains(e.target)) {
+        menu.classList.add("hidden");
+      }
+    });
+
     // =========================================================================
     // 13. ГЛАВНЫЙ АНИМАЦИОННЫЙ ЦИКЛ
     // =========================================================================
@@ -3345,6 +3913,16 @@
 
   <!-- ПОДКЛЮЧЕНИЕ КЛИЕНТА КОМНАТ / ДРАФТА (./pvp-client.js) -->
   <script type="module">
+    const friendsBtn = document.getElementById("pvp-friends-btn");
+    const friendsMenu = document.getElementById("pvp-friends-menu");
+    const modeButtons = friendsMenu.querySelectorAll(".pvp-mode-option");
+
+    // Открываем/закрываем выпадающее меню подпунктов
+    friendsBtn.onclick = (e) => {
+      e.stopPropagation();
+      friendsMenu.classList.toggle("hidden");
+    };
+
     try {
       const { PvPClient } = await import("./pvp-client.js");
       const pvp = new PvPClient({
@@ -3353,8 +3931,11 @@
         roster: ROSTER,
         teamSize: 4,
         allowDuplicates: false,
-        onDraftReady: ({ role, myName, opponentName, firstPicker, seed, myPicked, enemyPicked }) => {
-          window.startPvPBattle({ role, myName, opponentName, myPicked, enemyPicked, seed });
+        onFriendInvite: (invite) => {
+          window.addFriendInvite(invite);
+        },
+        onDraftReady: ({ role, myName, opponentName, firstPicker, seed, myPicked, enemyPicked, mode }) => {
+          window.startPvPBattle({ role, myName, opponentName, myPicked, enemyPicked, seed, mode });
           if (firstPicker) {
             addLog(`🎲 Жеребьёвка: первым выбирал ${firstPicker === role ? "ваш отряд" : opponentName}.`, "log-combo");
           }
@@ -3366,11 +3947,49 @@
 
       window.onLocalPvPCmd = (cmd) => pvp.sendGameCmd(cmd);
       window.onPvPMatchEnd = (summary) => pvp.sendGameCmd({ kind: "log", text: `Матч завершён (${summary.win ? "победа" : "поражение"}, ${summary.dmgDealt} урона)` });
-      document.getElementById("pvp-friends-btn").onclick = () => pvp.openModal("create");
-    } catch {
-      document.getElementById("pvp-friends-btn").onclick = () => {
-        alert("Модуль ./pvp-client.js не найден. Положите его рядом с index.html и запустите WebSocket-сервер.");
+
+      window.onAcceptFriendInvite = (inv) => {
+        const cfg = PVP_MODES[inv.mode] || PVP_MODES["2p_4v4"];
+        window.PVP_CONFIG.mode = cfg.id;
+        window.PVP_CONFIG.maxPlayers = cfg.maxPlayers;
+        window.PVP_CONFIG.teamSize = cfg.teamSize;
+        pvp.teamSize = cfg.teamSize;
+        pvp.maxPlayers = cfg.maxPlayers;
+        pvp.mode = cfg.id;
+        if (typeof pvp.acceptInvite === "function") {
+          pvp.acceptInvite(inv);
+        } else {
+          pvp.openModal("join", inv.roomCode || undefined);
+        }
       };
+
+      window.onDeclineFriendInvite = (inv) => {
+        if (typeof pvp.declineInvite === "function") {
+          pvp.declineInvite(inv);
+        }
+      };
+
+      modeButtons.forEach((btn) => {
+        btn.onclick = () => {
+          const modeId = btn.dataset.mode;
+          const cfg = PVP_MODES[modeId] || PVP_MODES["2p_4v4"];
+          window.PVP_CONFIG.mode = cfg.id;
+          window.PVP_CONFIG.maxPlayers = cfg.maxPlayers;
+          window.PVP_CONFIG.teamSize = cfg.teamSize;
+          pvp.teamSize = cfg.teamSize;
+          pvp.maxPlayers = cfg.maxPlayers;
+          pvp.mode = cfg.id;
+          friendsMenu.classList.add("hidden");
+          pvp.openModal("create", { mode: cfg.id, maxPlayers: cfg.maxPlayers, teamSize: cfg.teamSize });
+        };
+      });
+    } catch {
+      modeButtons.forEach((btn) => {
+        btn.onclick = () => {
+          friendsMenu.classList.add("hidden");
+          alert("Модуль ./pvp-client.js не найден. Положите его рядом с index.html и запустите WebSocket-сервер.");
+        };
+      });
     }
   </script>
 </body>
