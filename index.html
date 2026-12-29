@@ -1643,17 +1643,32 @@
         if (dist(defender, attacker) > BLOCK_RADIUS + HERO_RADIUS) return false;
       }
 
-      if (isMelee && defender.blockHoldMode) {
+      if (defender.blockHoldMode) {
         defender.blockHitsTaken = (defender.blockHitsTaken || 0) + 1;
         if (defender.blockHitsTaken >= 3) {
           defender.blocking = false;
           defender.blockCd = BLOCK_BREAK_CD;
           defender.blockHitsTaken = 0;
-          const chip = Math.max(2, Math.round(rawDmg * 0.3));
+          const chip = Math.max(2, Math.round(rawDmg * 0.5));
           defender.hp = Math.max(0, defender.hp - chip);
+
+          // Отбрасываем персонажа в направлении, противоположном источнику атаки
+          const srcX = (sourceObj && sourceObj.x !== undefined) ? sourceObj.x : (attacker ? attacker.x : defender.x);
+          const srcY = (sourceObj && sourceObj.y !== undefined) ? sourceObj.y : (attacker ? attacker.y : defender.y);
+          let kbAngle;
+          if (Math.hypot(defender.x - srcX, defender.y - srcY) > 0.5) {
+            kbAngle = Math.atan2(defender.y - srcY, defender.x - srcX);
+          } else if (sourceObj && (sourceObj.vx || sourceObj.vy)) {
+            kbAngle = Math.atan2(sourceObj.vy, sourceObj.vx);
+          } else {
+            kbAngle = (defender.facing || 0) + Math.PI;
+          }
+          defender._wallHitLock = false;
+          defender.knockback = { vx: Math.cos(kbAngle) * 380, vy: Math.sin(kbAngle) * 380, timer: 110 / 380, attacker };
+
           spawnText(defender.x, defender.y - 8, `💔 ПРОБИТИЕ! -${chip}`, "#f43f5e", true);
           spawnRingEffect(defender.x, defender.y, "#f43f5e", 46, 0.35, "💔");
-          addLog(`💔 Блок ${defender.name} пробит! (-${chip} HP, КД ${BLOCK_BREAK_CD}с)`, "log-kill");
+          addLog(`💔 Блок ${defender.name} пробит! (-${chip} HP, 50% урона, отброшен, КД ${BLOCK_BREAK_CD}с)`, "log-kill");
           playSfx("combo");
           if (defender.hp <= 0 && defender.alive) {
             defender.alive = false;
