@@ -108,18 +108,56 @@
       margin-top: 2px;
     }
 
-    /* СПЕЦИАЛЬНОЕ ОКОШКО УВЕДОМЛЕНИЙ ОТ ДРУЗЕЙ */
+    /* КРУГЛАЯ КНОПКА УВЕДОМЛЕНИЙ ОТ ДРУЗЕЙ (СВОРАЧИВАЕТСЯ В КОЛОКОЛЬЧИК) */
     .friend-invites-panel {
       position: fixed;
       top: 14px;
       right: 14px;
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .friend-bell-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      background: rgba(20, 24, 33, 0.96);
+      border: 2px solid var(--gold-dim);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(6px);
+    }
+    .friend-bell-btn:hover {
+      border-color: var(--gold);
+      background: #1c222f;
+    }
+    .friend-bell-btn .friend-invites-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      margin-left: 0;
+      min-width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      font-size: 10px;
+    }
+    .friend-invites-dropdown {
       width: 290px;
       max-height: 360px;
       background: rgba(20, 24, 33, 0.96);
       border: 1px solid var(--gold-dim);
       border-radius: 12px;
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.7);
-      z-index: 95;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -831,14 +869,20 @@
 </head>
 <body>
 
-  <!-- СПЕЦИАЛЬНОЕ ОКОШКО ДЛЯ УВЕДОМЛЕНИЙ ОТ ДРУЗЕЙ -->
+  <!-- СПЕЦИАЛЬНОЕ ОКОШКО ДЛЯ УВЕДОМЛЕНИЙ ОТ ДРУЗЕЙ (СВОРАЧИВАЕТСЯ В КРУГЛЫЙ КОЛОКОЛЬЧИК) -->
   <aside id="friend-invites-panel" class="friend-invites-panel">
-    <div id="friend-invites-header" class="friend-invites-header" title="Свернуть/развернуть список приглашений">
-      <span>📩 Приглашения от друзей <span id="friend-invites-count" class="friend-invites-badge hidden">0</span></span>
-      <span id="friend-invites-toggle">▾</span>
-    </div>
-    <div id="friend-invites-list" class="friend-invites-list">
-      <div class="friend-invites-empty">Нет активных приглашений</div>
+    <button id="friend-bell-btn" type="button" class="friend-bell-btn" title="Приглашения от друзей">
+      <span>🔔</span>
+      <span id="friend-invites-count" class="friend-invites-badge hidden">0</span>
+    </button>
+    <div id="friend-invites-dropdown" class="friend-invites-dropdown hidden">
+      <div id="friend-invites-header" class="friend-invites-header" title="Свернуть список приглашений">
+        <span>📩 Приглашения от друзей</span>
+        <span>✕</span>
+      </div>
+      <div id="friend-invites-list" class="friend-invites-list">
+        <div class="friend-invites-empty">Нет активных приглашений</div>
+      </div>
     </div>
   </aside>
 
@@ -926,7 +970,7 @@
         <div class="skill-dock">
           <div class="skill-dock-head">
             <span id="skill-dock-hero" class="skill-dock-hero">Выберите героя</span>
-            <span><b>WASD</b> — идти • <b>ЛКМ</b> — атака/телекинез • <b>ПКМ</b> — блок • <b>1–=</b> — кнопки дока • <b>F1–F4</b> — герой • <b>Пробел</b> — пауза</span>
+            <span><b>WASD</b> — идти / телекинез • <b>ЛКМ</b> — атака • <b>ПКМ</b> — блок • <b>1–=</b> — кнопки дока • <b>F1–F4</b> — герой • <b>Пробел</b> — пауза</span>
           </div>
           <div id="skill-row" class="skill-row"></div>
         </div>
@@ -1001,7 +1045,7 @@
       mode: "2p_4v4",
       maxPlayers: 2,
       teamSize: 4,
-      role: null, // "host" | "guest"
+      role: null,
       myName: "",
       opponentName: "",
       seed: null
@@ -1011,9 +1055,9 @@
     window.onAcceptFriendInvite = null;
     window.onDeclineFriendInvite = null;
 
-    // Список уведомлений (приглашений) от друзей
+    // Список уведомлений (приглашений) от друзей — по умолчанию свёрнуто в колокольчик
     const friendInvites = [];
-    let friendInvitesCollapsed = false;
+    let friendInvitesExpanded = false;
 
     function getModeLabel(modeId) {
       return (PVP_MODES[modeId] && PVP_MODES[modeId].label) || modeId || "2 игрока (4/4)";
@@ -1022,11 +1066,10 @@
     function renderFriendInvites() {
       const countEl = document.getElementById("friend-invites-count");
       const listEl = document.getElementById("friend-invites-list");
-      const toggleEl = document.getElementById("friend-invites-toggle");
-      if (!listEl || !countEl) return;
+      const dropdownEl = document.getElementById("friend-invites-dropdown");
+      if (!listEl || !countEl || !dropdownEl) return;
 
-      toggleEl.textContent = friendInvitesCollapsed ? "▸" : "▾";
-      listEl.classList.toggle("hidden", friendInvitesCollapsed);
+      dropdownEl.classList.toggle("hidden", !friendInvitesExpanded);
 
       if (friendInvites.length > 0) {
         countEl.textContent = String(friendInvites.length);
@@ -1081,7 +1124,6 @@
         payload: payload || null,
         ts: Date.now()
       });
-      friendInvitesCollapsed = false;
       renderFriendInvites();
     };
 
@@ -1098,8 +1140,13 @@
       renderFriendInvites();
     };
 
+    document.getElementById("friend-bell-btn").onclick = (e) => {
+      e.stopPropagation();
+      friendInvitesExpanded = !friendInvitesExpanded;
+      renderFriendInvites();
+    };
     document.getElementById("friend-invites-header").onclick = () => {
-      friendInvitesCollapsed = !friendInvitesCollapsed;
+      friendInvitesExpanded = false;
       renderFriendInvites();
     };
     renderFriendInvites();
@@ -1130,7 +1177,6 @@
 
     const HOTBAR_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
 
-    // ФИРМЕННЫЕ ФРАЗЫ ПЕРСОНАЖЕЙ (только для ИИ-управляемых персонажей)
     const CHARACTER_QUOTES = {
       sharu: [
         { text: "Глупцы! Ваши действия на руку лишь Шабу Шалму!" },
@@ -1193,7 +1239,7 @@
       mindControl: { label: "Зачарован", color: "#a855f7", icon: "👁️" },
       madness:     { label: "Безумие",   color: "#ec4899", icon: "😱" },
       smokeBlind:  { label: "Дым",       color: "#64748b", icon: "💣" },
-      fear:        { label: "Страх",     color: "#e2e8f0", icon: "👻" },
+      fear:        { label: "Страх",     color: "#e2e8f0", icon: "😨" },
       telekinesis: { label: "Телекинез", color: "#38bdf8", icon: "✨" },
       berserkRage: { label: "Ярость",    color: "#ef4444", icon: "🤬" }
     };
@@ -1211,7 +1257,7 @@
           { id: "tulum_leap", key: "C", name: "Прыжок на молоте", cd: 3.25, type: "leap", range: 235, radius: 68, dmg: 22, effect: "stun", dur: 1.5, fxIcon: "🔨", price: 100,
             desc: "Прыгает как с шестом к врагу, сбивает каст и оглушает (😵)." },
           { id: "tulum_reflect", key: "V", name: "Бадминтон с молотом", cd: 4.5, type: "selfBuff", effect: "reflect", dur: 3.5, fxIcon: "🔨", price: 150,
-            desc: "На 3.5с отражает вражеские снаряды обратно в стрелков!" },
+            desc: "На 3.5с пассивно отражает вражеские снаряды обратно в стрелков (без сближения)!" },
           { id: "tulum_greet", key: "B", name: "Передавай привет", cd: 5.5, type: "throwEnemy", range: 140, meleeApproach: true, fxIcon: "☄️", price: 200,
             desc: "☄️ Ближний бой: подбегает к врагу, хватает и кидает в ближайшего другого врага (урон обоим)." }
         ]
@@ -1338,10 +1384,10 @@
             desc: "Парализует врага (🌀) на 3.2с и сбивает его каст." },
           { id: "kilya_control", key: "V", name: "Подчинение", cd: 6.0, type: "targetEnemy", range: 230, castTime: 0.9, effect: "mindControl", dur: 5.0, fxIcon: "👁️", price: 200,
             desc: "Каст 0.9с: переманивает врага (👁️) на вашу сторону на 5с!" },
-          { id: "kilya_fear", key: "B", name: "Страх", cd: 5.5, type: "targetEnemy", range: 250, effect: "fear", dur: 4.0, fxIcon: "👻", price: 150,
-            desc: "👻 Враг в ужасе убегает от команды и не может атаковать." },
+          { id: "kilya_fear", key: "B", name: "Страх", cd: 5.5, type: "targetEnemy", range: 250, effect: "fear", dur: 4.0, fxIcon: "😨", price: 150,
+            desc: "😨 Враг в ужасе убегает от команды, не атакует, но уязвим для ударов." },
           { id: "kilya_telekinesis", key: "N", name: "Телекинез", cd: 9.0, type: "telekinesis", range: 250, dur: 7.0, fxIcon: "✨", price: 200,
-            desc: "✨ 7с двигайте врага ЛКМ; оба не атакуют и уязвимы." }
+            desc: "✨ 7с двигайте врага клавишами WASD; оба не атакуют и уязвимы." }
         ]
       },
       bonampak: {
@@ -1907,7 +1953,6 @@
         selectedUid: "p_0", armedAbIndex: null,
         shake: 0, time: 0, over: false, logs: [],
         stats: { combos: 0, dmgDealt: 0, kills: 0 },
-        // Состояние системы фирменных фраз ИИ
         activeQuote: null,
         quoteCooldown: 0,
         quoteCounts: {}
@@ -1916,7 +1961,7 @@
       if (isPvP) {
         addLog(`🌐 PvP-матч: ${opts.myName || "Вы"} vs ${opts.opponentName || "Соперник"}. Управляйте своим отрядом.`, "log-combo");
       } else {
-        addLog("⚔️ Бой начался! ЛКМ — атака, ПКМ — блок, 1–= — кнопки дока, F1–F4 — выбор героя.");
+        addLog("⚔️ Бой начался! ЛКМ — атака, ПКМ — блок, WASD — ход/телекинез, 1–= — кнопки дока, F1–F4 — герой.");
       }
 
       document.getElementById("setup-screen").classList.add("hidden");
@@ -2025,9 +2070,7 @@
     // =========================================================================
     function isUnitAIControlled(u) {
       if (!battle || !u || !u.alive) return false;
-      // В PvP соперник управляется живым игроком, а не ИИ
       if (u.ownerTeam === 1) return !battle.isPvP;
-      // Свой отряд управляется ИИ только когда включён авто-бой и нет ручного приказа
       if (u.ownerTeam === 0) {
         if (u.team !== 0 || u.statuses.madness) return true;
         return !!(battle.allyAi && !u.manualOrder);
@@ -2069,7 +2112,6 @@
       return { lines, w, h, padX, padY, lineH };
     }
 
-    // Проверка, поместится ли фраза полностью в экран в предпочтительной позиции над/под/сбоку
     function computeQuotePlacement(u, bw, bh, side = "top") {
       const gap = HERO_RADIUS + 14;
       let bx, by;
@@ -2082,7 +2124,7 @@
       } else if (side === "left") {
         bx = u.x - gap - bw;
         by = u.y - bh / 2;
-      } else { // right
+      } else {
         bx = u.x + gap;
         by = u.y - bh / 2;
       }
@@ -2096,7 +2138,7 @@
         const pl = computeQuotePlacement(u, bw, bh, s);
         if (pl.fits) return s;
       }
-      return null; // Не помещается полностью — активация запрещена
+      return null;
     }
 
     function getOppositeSide(side) {
@@ -2110,9 +2152,7 @@
     function tryTriggerCharacterQuote(u, abilityId = null) {
       if (!battle || !u || !u.alive) return;
       if (!isUnitAIControlled(u)) return;
-      // Одновременно может быть активна только одна фраза
       if (battle.activeQuote) return;
-      // Пауза минимум 10 секунд между дезактивацией прошлой и активацией новой
       if (battle.quoteCooldown > 0) return;
 
       const pool = CHARACTER_QUOTES[u.charId];
@@ -2122,7 +2162,7 @@
       const unitCounts = battle.quoteCounts[u.uid];
 
       const eligible = pool.filter(q => {
-        if ((unitCounts[q.text] || 0) >= 2) return false; // Не более 2 повторений за сессию
+        if ((unitCounts[q.text] || 0) >= 2) return false;
         if (q.abilities && q.abilities.length > 0) {
           return abilityId && q.abilities.includes(abilityId);
         }
@@ -2133,7 +2173,7 @@
       const chosen = eligible[Math.floor(Math.random() * eligible.length)];
       const m = measureQuoteBubble(chosen.text);
       const initialSide = chooseInitialQuoteSide(u, m.w, m.h);
-      if (!initialSide) return; // Персонаж у края и фраза выходила бы за экран
+      if (!initialSide) return;
 
       const dur = clamp(3.0 + (chosen.text.length / 80) * 1.0, 3.0, 4.0);
       unitCounts[chosen.text] = (unitCounts[chosen.text] || 0) + 1;
@@ -2162,7 +2202,6 @@
         return;
       }
 
-      // Если персонаж приблизился к краю, пока фраза активна — перекидываем на противоположную сторону
       let pl = computeQuotePlacement(u, q.w, q.h, q.side);
       if (!pl.fits) {
         const opp = getOppositeSide(q.side);
@@ -2171,7 +2210,6 @@
           q.side = opp;
           pl = oppPl;
         } else {
-          // Фоллбек на любую сторону, где фраза видна полностью
           const anySide = chooseInitialQuoteSide(u, q.w, q.h);
           if (anySide) {
             q.side = anySide;
@@ -2186,8 +2224,6 @@
       const alpha = q.life < 0.35 ? clamp(q.life / 0.35, 0, 1) : 1;
       ctx.save();
       ctx.globalAlpha = alpha;
-
-      // Облачко фразы
       const r = 8;
       ctx.beginPath();
       ctx.roundRect(pl.bx, pl.by, q.w, q.h, r);
@@ -2197,7 +2233,6 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Текст фразы
       ctx.font = "700 12px system-ui";
       ctx.fillStyle = "#f8fafc";
       ctx.textAlign = "left";
@@ -2249,12 +2284,13 @@
         target.windup = null;
       }
       if (key === "mindControl" && source) {
+        // ПОДЧИНЕНИЕ: цель переходит в команду применившей Кильи
         target.team = source.team;
         target.attackTargetId = null;
         target.queuedCast = null;
         target.windup = null;
         spawnRingEffect(target.x, target.y, "#a855f7", 55, 0.48, "👁️");
-        addLog(`👁️ ${target.name} подчинён на ${dur}с!`, "log-combo");
+        addLog(`👁️ ${target.name} подчинён и переходит на сторону команды ${source.name} на ${dur}с!`, "log-combo");
       }
       if (key === "madness") {
         target.attackTargetId = null;
@@ -2263,11 +2299,15 @@
         addLog(`😱 ${target.name} впал в безумие (френдли-фаер)!`, "log-combo");
       }
       if (key === "fear") {
+        // СТРАХ: команда цели НЕ меняется! Она просто убегает от команды кастера и не атакует, оставаясь уязвимой.
+        target.statuses.fear.fleeFromTeam = source ? source.team : (target.team === 0 ? 1 : 0);
         target.attackTargetId = null;
         target.queuedCast = null;
+        target.moveTarget = null;
         target.windup = null;
-        spawnRingEffect(target.x, target.y, "#e2e8f0", 52, 0.45, "👻");
-        addLog(`👻 ${target.name} в ужасе убегает!`, "log-combo");
+        target.casting = null;
+        spawnRingEffect(target.x, target.y, "#e2e8f0", 52, 0.45, "😨");
+        addLog(`😨 ${target.name} в ужасе убегает и не может атаковать!`, "log-combo");
       }
       if (key === "taunt" && source) {
         target.statuses.taunt.taunterId = source.uid;
@@ -2422,7 +2462,6 @@
       if (!skipWindup && ab.meleeHit) {
         u.windup = { timer: MELEE_WINDUP, kind: "ability", ab, targetId, tx, ty };
         u.moveTarget = null;
-        // Триггер фирменной фразы непосредственно в момент замаха
         tryTriggerCharacterQuote(u, ab.id);
         return true;
       }
@@ -2430,14 +2469,12 @@
       if (ab.castTime && !u._castFinished) {
         u.casting = { ab, timer: ab.castTime, total: ab.castTime, targetId, tx, ty };
         u.moveTarget = null;
-        // Триггер фирменной фразы в начале каста (замаха)
         tryTriggerCharacterQuote(u, ab.id);
         return true;
       }
       const wasCastFinished = !!u._castFinished;
       u._castFinished = false;
 
-      // Для атак без замаха/каста — триггер фразы в момент самой атаки
       if (!skipWindup && !wasCastFinished) {
         tryTriggerCharacterQuote(u, ab.id);
       }
@@ -2611,7 +2648,6 @@
         addLog(`🏓 Уайна начинает Пинг-понг на ${ab.dur}с!`, "log-combo");
         playSfx("hit");
       } else if (ab.type === "throwEnemy" && target && target.alive) {
-        // Физически сближаемся с врагом (ближний бой)
         const approachX = target.x - Math.cos(ang) * (HERO_RADIUS * 1.65);
         const approachY = target.y - Math.sin(ang) * (HERO_RADIUS * 1.65);
         spawnBoltEffect(u.x, u.y, approachX, approachY, "#60a5fa", 0.22);
@@ -2642,7 +2678,7 @@
         target.casting = null; target.windup = null;
         u.casting = null; u.windup = null;
         spawnRingEffect(target.x, target.y, "#38bdf8", 54, 0.45, "✨");
-        addLog(`✨ Килья захватывает ${target.name} телекинезом на ${ab.dur}с (двигайте ЛКМ)!`, "log-combo");
+        addLog(`✨ Килья захватывает ${target.name} телекинезом на ${ab.dur}с (двигайте WASD)!`, "log-combo");
         playSfx("heal");
       } else if (ab.type === "targetUnitAny" && target && target.alive) {
         if (ab.fxIcon) spawnIconBurst(target.x, target.y, ab.fxIcon, 30, 0.48);
@@ -2814,7 +2850,6 @@
       battle.time += sDt;
       if (battle.shake > 0) battle.shake = Math.max(0, battle.shake - sDt * 28);
 
-      // Таймеры фирменных фраз ИИ
       if (battle.activeQuote) {
         battle.activeQuote.life -= sDt;
         if (battle.activeQuote.life <= 0) {
@@ -2944,6 +2979,21 @@
 
         if (u.statuses.telekinesis) continue;
 
+        // Если Килья держит врага телекинезом — двигаем схваченного врага клавишами WASD (оба уязвимы)
+        if (u.telekinesisHoldUid) {
+          if (u.uid === battle.selectedUid && u.team === 0 && wasd.active) {
+            const held = getUnit(u.telekinesisHoldUid);
+            if (held && held.alive && held.statuses.telekinesis) {
+              const tkSpeed = 210;
+              held.x = clamp(held.x + wasd.x * tkSpeed * sDt, 30, W - 30);
+              held.y = clamp(held.y + wasd.y * tkSpeed * sDt, 30, H - 30);
+              resolveArenaCollisions(held);
+              u.facing = Math.atan2(held.y - u.y, held.x - u.x);
+            }
+          }
+          continue;
+        }
+
         if (u.knockback) {
           u.x += u.knockback.vx * sDt; u.y += u.knockback.vy * sDt;
           u.knockback.timer -= sDt;
@@ -2983,7 +3033,11 @@
         if (u.statuses.stun) continue;
 
         if (u.statuses.fear) {
-          const threats = battle.units.filter(e => e.alive && e.team !== u.team);
+          // СТРАХ: убегает именно от команды применившего спелл игрока и не может атаковать
+          const fleeTeam = u.statuses.fear.fleeFromTeam !== undefined
+            ? u.statuses.fear.fleeFromTeam
+            : (u.team === 0 ? 1 : 0);
+          const threats = battle.units.filter(e => e.alive && e.team === fleeTeam);
           if (threats.length > 0) {
             const nearest = threats.sort((a, b) => dist(u, a) - dist(u, b))[0];
             const awayX = u.x + (u.x - nearest.x);
@@ -3014,7 +3068,6 @@
           if ((ab.type === "targetEnemy" || ab.type === "targetAlly" || ab.type === "blinkStrike" || ab.type === "grappleEnemy" || ab.type === "chainLightning" || ab.type === "pingPong" || ab.type === "throwEnemy" || ab.type === "telekinesis" || ab.type === "targetUnitAny") && (!tgt || !tgt.alive)) {
             u.queuedCast = null;
           } else {
-            // Для "Передавай привет" (meleeApproach) сначала физически подбегаем вплотную
             const needRange = (ab.type === "selfBuff" || ab.type === "selfAoE")
               ? 9999
               : ab.meleeApproach
@@ -3304,7 +3357,6 @@
         ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); ctx.restore();
       }
 
-      // Отрисовка активной фирменной фразы ИИ-персонажа
       drawActiveQuote();
 
       if (battle.paused && !battle.over) {
@@ -3350,6 +3402,8 @@
       }
       if (u.statuses.mindControl) {
         ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 9, 0, Math.PI * 2); ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 3; ctx.stroke();
+      } else if (u.statuses.fear) {
+        ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 9, 0, Math.PI * 2); ctx.strokeStyle = "#e2e8f0"; ctx.setLineDash([4, 4]); ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]);
       } else if (u.statuses.madness) {
         ctx.beginPath(); ctx.arc(u.x, u.y, HERO_RADIUS + 9, 0, Math.PI * 2); ctx.strokeStyle = "#ec4899"; ctx.lineWidth = 3; ctx.stroke();
       } else if (u.statuses.freeze) {
@@ -3523,7 +3577,7 @@
         hpBar.style.width = `${hpPct}%`;
         card.querySelector(".bar-shield").style.width = u.shield > 0 ? `${Math.min(100, Math.round((u.shield / u.maxHp) * 100))}%` : "0%";
         card.querySelector(".hp-txt").textContent = `💖 ${Math.ceil(u.hp)}/${u.maxHp}${u.shield > 0 ? ` (+${Math.ceil(u.shield)})` : ""}`;
-        const orderTxt = !u.alive ? "Пал" : (u.telekinesisHoldUid ? "✨ Держит" : u.blocking ? "🛡️ Блок" : (u.uid === battle.selectedUid && wasdActive && !battle.paused) ? "🎮 WASD" : u.windup ? "❗ Замах" : u.queuedCast ? "⚡ Приказ" : u.casting ? "⏳ Каст..." : u.moveTarget ? "🏃 Идёт" : u.attackTargetId ? "⚔️ Бой" : "Готов");
+        const orderTxt = !u.alive ? "Пал" : (u.telekinesisHoldUid ? "✨ WASD" : u.blocking ? "🛡️ Блок" : (u.uid === battle.selectedUid && wasdActive && !battle.paused) ? "🎮 WASD" : u.windup ? "❗ Замах" : u.queuedCast ? "⚡ Приказ" : u.casting ? "⏳ Каст..." : u.moveTarget ? "🏃 Идёт" : u.attackTargetId ? "⚔️ Бой" : "Готов");
         card.querySelector(".ord-txt").textContent = orderTxt;
         const stHtml = Object.keys(u.statuses).map(k => `<span class="st-pill" style="background:${STATUS_META[k].color}">${STATUS_META[k].icon} ${STATUS_META[k].label}</span>`).join("");
         const stWrap = card.querySelector(".mini-statuses");
@@ -3669,17 +3723,6 @@
 
     canvas.addEventListener("mousemove", (e) => {
       const pos = getCanvasPos(e); mouse.x = pos.x; mouse.y = pos.y; mouse.inside = true;
-      if (battle && !battle.paused && !battle.over) {
-        const sel = getSelectedUnit();
-        if (sel && sel.telekinesisHoldUid) {
-          const held = getUnit(sel.telekinesisHoldUid);
-          if (held && held.alive && held.statuses.telekinesis) {
-            held.x = clamp(pos.x, 30, W - 30);
-            held.y = clamp(pos.y, 30, H - 30);
-            resolveArenaCollisions(held);
-          }
-        }
-      }
     });
 
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -3704,17 +3747,6 @@
       }
 
       if (e.button !== 0) return;
-
-      if (sel && sel.alive && sel.telekinesisHoldUid) {
-        const held = getUnit(sel.telekinesisHoldUid);
-        if (held && held.alive && held.statuses.telekinesis) {
-          held.x = clamp(pos.x, 30, W - 30);
-          held.y = clamp(pos.y, 30, H - 30);
-          resolveArenaCollisions(held);
-          spawnRingEffect(held.x, held.y, "#38bdf8", 30, 0.25);
-          return;
-        }
-      }
 
       if (sel && sel.alive && battle.armedAbIndex !== null) {
         const ab = sel.abilities[battle.armedAbIndex];
@@ -3882,12 +3914,17 @@
       }
     };
 
-    // Закрытие выпадающего меню "Играть с друзьями" при клике вне него
+    // Закрытие выпадающих меню при клике вне них
     document.addEventListener("click", (e) => {
       const dd = document.querySelector(".pvp-dropdown");
       const menu = document.getElementById("pvp-friends-menu");
       if (dd && menu && !dd.contains(e.target)) {
         menu.classList.add("hidden");
+      }
+      const bellPanel = document.getElementById("friend-invites-panel");
+      if (bellPanel && !bellPanel.contains(e.target) && friendInvitesExpanded) {
+        friendInvitesExpanded = false;
+        renderFriendInvites();
       }
     });
 
@@ -3917,7 +3954,6 @@
     const friendsMenu = document.getElementById("pvp-friends-menu");
     const modeButtons = friendsMenu.querySelectorAll(".pvp-mode-option");
 
-    // Открываем/закрываем выпадающее меню подпунктов
     friendsBtn.onclick = (e) => {
       e.stopPropagation();
       friendsMenu.classList.toggle("hidden");
