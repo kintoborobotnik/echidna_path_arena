@@ -1543,7 +1543,10 @@
             state.buffer = buf;
             return buf;
           })
-          .catch(() => null)
+          .catch((err) => {
+            console.warn("[Audio] Buffer load failed for:", url, err);
+            return null;
+          })
           .finally(() => { state.loading = null; });
         return state.loading;
       }
@@ -1619,21 +1622,24 @@
             if (ctx.state === "suspended") {
               try { await ctx.resume(); } catch {}
             }
-            if (ctx.state === "running") {
-              const buf = await loadBuffer();
-              if (!state.wantPlay) return;
-              if (buf) {
-                if (state.fallbackAudio) {
-                  try { state.fallbackAudio.pause(); } catch {}
-                }
-                scheduleBufferLoop(buf);
-                return;
+            const buf = await loadBuffer();
+            if (!state.wantPlay) return;
+            if (buf) {
+              if (ctx.state === "suspended") {
+                try { await ctx.resume(); } catch {}
               }
+              if (state.fallbackAudio) {
+                try { state.fallbackAudio.pause(); } catch {}
+              }
+              scheduleBufferLoop(buf);
+              return;
             }
           }
           const fb = ensureFallbackAudio();
           fb.volume = state.volume;
-          return fb.play().catch(() => {});
+          return fb.play().catch((err) => {
+            console.warn("[Audio] Failed to play:", url, err);
+          });
         },
         pause() {
           state.wantPlay = false;
@@ -1654,7 +1660,7 @@
       };
     }
 
-    const battleMusic = createSeamlessMusicTrack("./audio/inca%20village.wav", 0.4);
+    const battleMusic = createSeamlessMusicTrack("./audio/inca_village.mp3", 0.4);
     const menuMusic = createSeamlessMusicTrack("./audio/echidna_path_arena_menu.mp3", 0.35);
 
     function playMenuMusic() {
