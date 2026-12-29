@@ -2087,8 +2087,10 @@
       if (!battle || !u || !u.alive) return false;
       if (u.ownerTeam === 1) return !battle.isPvP;
       if (u.ownerTeam === 0) {
-        if (u.team !== 0 || u.statuses.madness) return true;
-        return !!(battle.allyAi && !u.manualOrder);
+        // Жёсткое правило: если персонаж выбран игроком — ИИ над ним полностью заблокирован
+        if (u.uid === battle.selectedUid) return false;
+        // Остальными персонажами команды игрока ИИ управляет всегда, пока игрок не выберет кого-то из них
+        return true;
       }
       return false;
     }
@@ -2774,7 +2776,10 @@
       if (battle.isPvP && u.ownerTeam === 1) return;
       if (!u.alive || u.statuses.stun || u.statuses.fear || u.statuses.telekinesis || u.telekinesisHoldUid || u.casting || u.windup || u.knockback) return;
       if (u.charId === "tulum" && u.statuses.reflect) return;
-      if (u.ownerTeam === 0 && u.team === 0 && !u.statuses.madness && (!battle.allyAi || u.manualOrder)) return;
+      // Жёсткое правило:
+      // 1) Выбранный игроком персонаж — ИИ-контроль полностью заблокирован
+      // 2) Не выбранный персонаж команды игрока — ИИ управляет им всегда
+      if (u.ownerTeam === 0 && u.uid === battle.selectedUid) return;
 
       const enemies = getVisibleEnemies(u);
       if (enemies.length === 0) return;
