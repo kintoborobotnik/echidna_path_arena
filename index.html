@@ -2649,8 +2649,23 @@
         resolveArenaCollisions(u);
         applyDamage(u, target, ab.dmg, { meleeHit: true, label: "🏓" });
         spawnIconBurst(target.x, target.y, "🏓", 28, 0.35);
-        u.pingPong = { timer: ab.dur, stepTimer: 0.35, dmg: ab.dmg * 0.9, lastUid: target.uid };
-        addLog(`🏓 Уайна начинает Пинг-понг на ${ab.dur}с!`, "log-combo");
+        const hopRadius = HERO_RADIUS * 4; // 2 диаметра персонажа
+        const otherNearby = battle.units.some(e => e.alive && e.uid !== target.uid && areHostile(u, e) && dist(u, e) <= hopRadius);
+        if (otherNearby) {
+          u.pingPong = { timer: ab.dur, stepTimer: 0.25, dmg: ab.dmg * 0.9, lastUid: target.uid };
+          addLog(`🏓 Уайна начинает Пинг-понг на ${ab.dur}с!`, "log-combo");
+        } else {
+          // Если рядом нет других врагов — сразу отскакиваем от первой цели
+          const bounceDist = HERO_RADIUS * 2.8;
+          const bx = u.x - Math.cos(ang) * bounceDist;
+          const by = u.y - Math.sin(ang) * bounceDist;
+          spawnBoltEffect(u.x, u.y, bx, by, "#a3e635", 0.22);
+          u.x = bx;
+          u.y = by;
+          resolveArenaCollisions(u);
+          u.pingPong = null;
+          addLog(`🏓 Уайна бьёт ${target.name} и отскакивает!`, "log-combo");
+        }
         playSfx("hit");
       } else if (ab.type === "throwEnemy" && target && target.alive) {
         const approachX = target.x - Math.cos(ang) * (HERO_RADIUS * 1.65);
@@ -2926,20 +2941,30 @@
           u.pingPong.stepTimer -= sDt;
           if (u.pingPong.stepTimer <= 0) {
             u.pingPong.stepTimer = 0.35;
-            const hopRadius = HERO_RADIUS * 4;
-            const candidates = battle.units.filter(e => e.alive && e.uid !== u.pingPong.lastUid && areHostile(u, e) && dist(u, e) <= hopRadius);
+            const hopRadius = HERO_RADIUS * 4; // 2 диаметра персонажа
+            const candidates = battle.units
+              .filter(e => e.alive && e.uid !== u.pingPong.lastUid && areHostile(u, e) && dist(u, e) <= hopRadius)
+              .sort((a, b) => dist(u, a) - dist(u, b));
             if (candidates.length > 0) {
-              const next = candidates[Math.floor(Math.random() * candidates.length)];
-              u.x = next.x; u.y = next.y; resolveArenaCollisions(u);
+              const next = candidates[0]; // ближайший другой враг
+              const angHop = Math.atan2(next.y - u.y, next.x - u.x);
+              const startX = u.x, startY = u.y;
+              u.x = next.x - Math.cos(angHop) * (HERO_RADIUS * 1.4);
+              u.y = next.y - Math.sin(angHop) * (HERO_RADIUS * 1.4);
+              resolveArenaCollisions(u);
+              spawnBoltEffect(startX, startY, u.x, u.y, "#a3e635", 0.22);
               const hitDmg = Math.max(2, Math.round(u.pingPong.dmg));
               applyDamage(u, next, hitDmg, { meleeHit: true, label: "🏓" });
               spawnIconBurst(next.x, next.y, "🏓", 24, 0.3);
               u.pingPong.dmg *= 0.9;
               u.pingPong.lastUid = next.uid;
               playSfx("hit");
+            } else {
+              // Других врагов в пределах 2 диаметров нет — завершаем серию
+              u.pingPong = null;
             }
           }
-          if (u.pingPong.timer <= 0) u.pingPong = null;
+          if (u.pingPong && u.pingPong.timer <= 0) u.pingPong = null;
         }
 
         for (const [k, st] of Object.entries(u.statuses)) {
