@@ -865,9 +865,65 @@
       flex-direction: column;
       gap: 4px;
     }
-  </style>
+  
+    /* ====== СТАРТОВАЯ ЗАСТАВКА ====== */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6vh 24px 7vh;
+      background-color: #0b0e14;
+      background-image: linear-gradient(180deg, rgba(11,14,20,0.68) 0%, rgba(11,14,20,0.18) 38%, rgba(11,14,20,0.22) 65%, rgba(11,14,20,0.8) 100%), url('inti_echidna_path.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      cursor: pointer;
+      user-select: none;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #splash-screen.splash-hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-title {
+      margin: 0;
+      text-align: center;
+      font-size: clamp(28px, 5vw, 58px);
+      font-weight: 900;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #f6c96e;
+      text-shadow: 0 4px 22px rgba(0, 0, 0, 0.92), 0 0 36px rgba(246, 201, 110, 0.35);
+      line-height: 1.12;
+    }
+    .splash-prompt {
+      margin: 0;
+      font-size: clamp(14px, 1.8vw, 19px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #f1f5f9;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+      animation: splashPulse 1.8s ease-in-out infinite;
+    }
+    @keyframes splashPulse {
+      0%, 100% { opacity: 1; transform: translateY(0); }
+      50% { opacity: 0.42; transform: translateY(2px); }
+    }
+</style>
 </head>
 <body>
+  <!-- СТАРТОВАЯ ЗАСТАВКА -->
+  <div id="splash-screen" role="button" tabindex="0" aria-label="Нажмите любую клавишу">
+    <h1 class="splash-title">ECHIDNA PATH: TACTICAL ARENA</h1>
+    <p class="splash-prompt">Нажмите любую клавишу</p>
+  </div>
+
 
   <!-- СПЕЦИАЛЬНОЕ ОКОШКО ДЛЯ УВЕДОМЛЕНИЙ ОТ ДРУЗЕЙ (СВОРАЧИВАЕТСЯ В КРУГЛЫЙ КОЛОКОЛЬЧИК) -->
   <aside id="friend-invites-panel" class="friend-invites-panel">
@@ -1443,19 +1499,183 @@
     let soundEnabled = true;
     let audioCtx = null;
 
-    const battleMusic = new Audio("./audio/inca%20village.wav");
-    battleMusic.loop = true;
-    battleMusic.volume = 0.4;
+    // Web Audio API (бесшовный луп) + надёжный фолбэк на HTML5 Audio
+    const SEAMLESS_GAP_SEC = 0.012;
+
+    function createSeamlessMusicTrack(url, defaultVolume) {
+      const state = {
+        url,
+        volume: defaultVolume,
+        ctx: null,
+        gainNode: null,
+        buffer: null,
+        source: null,
+        wantPlay: false,
+        loading: null,
+        fallbackAudio: null
+      };
+
+      function ensureGraph() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        if (!state.ctx) {
+          state.ctx = new AudioContextClass();
+          state.gainNode = state.ctx.createGain();
+          state.gainNode.gain.value = state.volume;
+          state.gainNode.connect(state.ctx.destination);
+        }
+        return state.ctx;
+      }
+
+      async function loadBuffer() {
+        if (state.buffer) return state.buffer;
+        if (state.loading) return state.loading;
+        if (location.protocol === "file:") return null;
+        const ctx = ensureGraph();
+        if (!ctx) return null;
+        state.loading = fetch(url)
+          .then(res => {
+            if (!res.ok) throw new Error("Audio fetch failed: " + res.status);
+            return res.arrayBuffer();
+          })
+          .then(arr => ctx.decodeAudioData(arr))
+          .then(buf => {
+            state.buffer = buf;
+            return buf;
+          })
+          .catch(() => null)
+          .finally(() => { state.loading = null; });
+        return state.loading;
+      }
+
+      function stopSourceOnly() {
+        if (state.source) {
+          try { state.source.onended = null; state.source.stop(0); } catch {}
+          try { state.source.disconnect(); } catch {}
+          state.source = null;
+        }
+        if (state.fallbackAudio) {
+          try { state.fallbackAudio.pause(); state.fallbackAudio.currentTime = 0; } catch {}
+        }
+      }
+
+      function scheduleBufferLoop(buf) {
+        const ctx = ensureGraph();
+        if (!ctx || !buf) return;
+        stopSourceOnly();
+
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.loopStart = 0;
+        src.loopEnd = Math.max(0.05, buf.duration - SEAMLESS_GAP_SEC);
+        src.connect(state.gainNode);
+        src.start(0, 0);
+        state.source = src;
+      }
+
+      function ensureFallbackAudio() {
+        if (!state.fallbackAudio) {
+          const a = new Audio(url);
+          a.loop = true;
+          a.preload = "auto";
+          a.volume = state.volume;
+          state.fallbackAudio = a;
+        }
+        return state.fallbackAudio;
+      }
+
+      return {
+        get paused() {
+          const webAudioRunning = !!(state.source && state.ctx && state.ctx.state === "running");
+          const fallbackRunning = !!(state.fallbackAudio && !state.fallbackAudio.paused);
+          return !(webAudioRunning || fallbackRunning);
+        },
+        set volume(v) {
+          state.volume = Math.max(0, Math.min(1, v));
+          if (state.gainNode && state.ctx) {
+            state.gainNode.gain.setTargetAtTime(state.volume, state.ctx.currentTime, 0.03);
+          }
+          if (state.fallbackAudio) state.fallbackAudio.volume = state.volume;
+        },
+        get volume() {
+          return state.volume;
+        },
+        set currentTime(_v) {
+          if (state.wantPlay && state.buffer && state.ctx && state.ctx.state === "running") {
+            scheduleBufferLoop(state.buffer);
+          } else if (state.fallbackAudio) {
+            try { state.fallbackAudio.currentTime = 0; } catch {}
+          }
+        },
+        preload() {
+          loadBuffer();
+          ensureFallbackAudio();
+        },
+        async play() {
+          state.wantPlay = true;
+          const ctx = ensureGraph();
+          if (ctx && location.protocol !== "file:") {
+            if (ctx.state === "suspended") {
+              try { await ctx.resume(); } catch {}
+            }
+            if (ctx.state === "running") {
+              const buf = await loadBuffer();
+              if (!state.wantPlay) return;
+              if (buf) {
+                if (state.fallbackAudio) {
+                  try { state.fallbackAudio.pause(); } catch {}
+                }
+                scheduleBufferLoop(buf);
+                return;
+              }
+            }
+          }
+          const fb = ensureFallbackAudio();
+          fb.volume = state.volume;
+          return fb.play().catch(() => {});
+        },
+        pause() {
+          state.wantPlay = false;
+          if (state.ctx && state.ctx.state === "running") {
+            state.ctx.suspend().catch(() => {});
+          }
+          if (state.fallbackAudio) {
+            try { state.fallbackAudio.pause(); } catch {}
+          }
+        },
+        stop() {
+          state.wantPlay = false;
+          stopSourceOnly();
+          if (state.ctx && state.ctx.state === "running") {
+            state.ctx.suspend().catch(() => {});
+          }
+        }
+      };
+    }
+
+    const battleMusic = createSeamlessMusicTrack("./audio/inca%20village.wav", 0.4);
+    const menuMusic = createSeamlessMusicTrack("./audio/echidna_path_arena_menu.mp3", 0.35);
+
+    function playMenuMusic() {
+      if (!soundEnabled) return;
+      stopBattleMusic();
+      menuMusic.play();
+    }
+
+    function stopMenuMusic() {
+      menuMusic.stop();
+    }
 
     function playBattleMusic() {
       if (!soundEnabled) return;
+      stopMenuMusic();
       battleMusic.volume = (battle && battle.paused) ? 0.15 : 0.4;
-      battleMusic.play().catch(() => {});
+      battleMusic.play();
     }
 
     function stopBattleMusic() {
-      battleMusic.pause();
-      battleMusic.currentTime = 0;
+      battleMusic.stop();
     }
 
     function playSfx(kind) {
@@ -3937,6 +4157,7 @@
       keysDown.clear(); rmbHeld = false; battle = null;
       window.PVP_CONFIG.active = false;
       stopBattleMusic();
+      playMenuMusic();
       document.getElementById("battle-screen").classList.add("hidden");
       document.getElementById("result-modal").classList.remove("open");
       document.getElementById("setup-screen").classList.remove("hidden");
@@ -3966,10 +4187,15 @@
     document.getElementById("sound-btn").onclick = () => {
       soundEnabled = !soundEnabled;
       document.getElementById("sound-btn").textContent = soundEnabled ? "🔊 Звук" : "🔇 Без звука";
-      if (soundEnabled && battle && !battle.over) {
-        playBattleMusic();
+      if (soundEnabled) {
+        if (battle && !battle.over) {
+          playBattleMusic();
+        } else {
+          playMenuMusic();
+        }
       } else {
         battleMusic.pause();
+        menuMusic.pause();
       }
     };
 
@@ -4004,6 +4230,36 @@
     }
 
     renderSetup();
+
+    // Логика стартовой заставки: переход к меню выбора команды и запуск трека по любой клавише (или клику)
+    const splashScreen = document.getElementById("splash-screen");
+    let splashDismissed = false;
+
+    function dismissSplash() {
+      if (splashDismissed) return;
+      splashDismissed = true;
+      window.removeEventListener("keydown", onSplashKeyDown);
+      if (splashScreen) {
+        splashScreen.classList.add("splash-hide");
+        setTimeout(() => {
+          if (splashScreen.parentNode) splashScreen.remove();
+        }, 480);
+      }
+      if (!battle && soundEnabled) {
+        playMenuMusic();
+      }
+    }
+
+    function onSplashKeyDown(e) {
+      if (e.repeat) return;
+      dismissSplash();
+    }
+
+    window.addEventListener("keydown", onSplashKeyDown);
+    if (splashScreen) {
+      splashScreen.addEventListener("click", dismissSplash);
+    }
+
     requestAnimationFrame(loop);
   </script>
 
